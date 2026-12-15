@@ -1,0 +1,44 @@
+{
+  "id": "level_04",
+  "name": "Citadel",
+  "description": "A new strategic battlefield.",
+  "columns": 26,
+  "rows": 16,
+  "tile_size": 40,
+  "starting_gold": 250,
+  "starting_lives": 20,
+  "path": [
+    [
+      0,
+      7
+    ],
+    [
+      5,
+      7
+    ],
+    [
+      5,
+      1
+    ],
+    [
+      12,
+      1
+    ],
+    [
+      12,
+      14
+    ],
+    [
+      19,
+      14
+    ],
+    [
+      19,
+      5
+    ],
+    [
+      25,
+      5
+    ]
+  ]
+}
