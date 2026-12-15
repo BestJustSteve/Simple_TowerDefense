@@ -1,5 +1,6 @@
 """Global game configuration."""
 
+from pathlib import Path
 from typing import Final
 
 # Application
@@ -34,3 +35,28 @@ GOLD_COLOR = (255, 215, 0)
 # Gameplay
 STARTING_GOLD: Final[int] = 250
 STARTING_LIVES: Final[int] = 20
+
+# Project paths
+PROJECT_ROOT: Final[Path] = Path(__file__).resolve().parents[2]
+ASSETS_DIRECTORY: Final[Path] = PROJECT_ROOT / "assets"
+DATA_DIRECTORY: Final[Path] = PROJECT_ROOT / "data"
+MAPS_DIRECTORY: Final[Path] = DATA_DIRECTORY / "maps"
+
+DEFAULT_MAP: Final[Path] = MAPS_DIRECTORY / "level_01.json"
+
+# Map colors
+PATH_COLOR = (170, 145, 105)
+SPAWN_COLOR = (75, 155, 85)
+EXIT_COLOR = (180, 65, 65)
+
+# Enemy colors
+ENEMY_COLOR = (200, 75, 75)
+HEALTH_COLOR = (85, 200, 85)
+HEALTH_BACKGROUND_COLOR = (60, 60, 60)
+
+# Enemy defaults
+ENEMY_HEALTH: Final[int] = 100
+ENEMY_SPEED: Final[float] = 100.0
+ENEMY_RADIUS: Final[int] = 12
+ENEMY_REWARD: Final[int] = 10
+ENEMY_SPAWN_INTERVAL: Final[float] = 1.5

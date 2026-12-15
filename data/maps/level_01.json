@@ -1,0 +1,21 @@
+
+{
+    "id": "level_01",
+    "name": "The First Stand",
+    "description": "An introductory battlefield.",
+    "columns": 26,
+    "rows": 16,
+    "tile_size": 40,
+    "starting_gold": 250,
+    "starting_lives": 20,
+    "path": [
+        [0, 3],
+        [6, 3],
+        [6, 11],
+        [15, 11],
+        [15, 4],
+        [21, 4],
+        [21, 9],
+        [25, 9]
+    ]
+}
