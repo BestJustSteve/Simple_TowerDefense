@@ -1,6 +1,7 @@
 """Cached artwork and terrain rendering; missing files retain simple graphics."""
 
 from functools import lru_cache
+from math import sin
 
 import pygame
 
@@ -45,7 +46,9 @@ def draw_tower_sprite(screen, tower) -> bool:
     screen.blit(base, base.get_rect(center=center))
     angle = tower.direction.angle_to(pygame.Vector2(0, -1))
     rotated = pygame.transform.rotate(barrel, angle)
-    screen.blit(rotated, rotated.get_rect(center=center))
+    recoil = getattr(tower, "recoil", 0.0) / 0.12 * 5
+    barrel_center = tower.position - tower.direction * recoil
+    screen.blit(rotated, rotated.get_rect(center=barrel_center))
     return True
 
 
@@ -58,5 +61,6 @@ def draw_enemy_sprite(screen, enemy) -> bool:
     if direction.length_squared():
         image = pygame.transform.rotate(image, direction.angle_to(pygame.Vector2(0, -1)))
     center = (int(enemy.position.x), int(enemy.position.y))
-    screen.blit(image, image.get_rect(center=center))
+    bob = round(sin(getattr(enemy, "walk_distance", 0.0) / 5) * 2)
+    screen.blit(image, image.get_rect(center=(center[0], center[1] + bob)))
     return True

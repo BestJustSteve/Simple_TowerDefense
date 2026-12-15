@@ -11,6 +11,7 @@ from simple_tower_defense.core.wave_config import load_waves
 from simple_tower_defense.entities.tower import Tower
 from simple_tower_defense.systems.placement import TowerPlacement
 from simple_tower_defense.systems.spawner import EnemySpawner
+from simple_tower_defense.ui.effects import Effects
 from simple_tower_defense.ui.menu import Menu, Screen
 from simple_tower_defense.ui.sprites import draw_terrain
 
@@ -41,6 +42,7 @@ class Game:
         self.wave = 1
         self.enemies = []
         self.projectiles = []
+        self.effects = Effects()
         self.tower_configs = load_tower_configs(settings.TOWERS_CONFIG)
         self.enemy_types = json.loads(settings.ENEMIES_CONFIG.read_text(encoding="utf-8"))
         self.waves = load_waves(settings.WAVES_CONFIG, self.enemy_types)
@@ -165,19 +167,31 @@ class Game:
     def update_enemies(self, delta_time):
         self.enemies.extend(self.spawner.update(delta_time))
         for enemy in self.enemies:
+            before = enemy.position.copy()
             enemy.update(delta_time)
+            enemy.walk_distance = getattr(enemy, "walk_distance", 0.0) + before.distance_to(
+                enemy.position
+            )
         for enemy in self.enemies:
             enemy.heal_allies(self.enemies, max(0.0, delta_time))
 
     def update_towers(self, delta_time):
         for tower in self.placement.towers.values():
+            tower.recoil = max(0.0, getattr(tower, "recoil", 0.0) - delta_time)
             projectile = tower.update(delta_time, self.enemies)
             if projectile is not None:
                 self.projectiles.append(projectile)
+                tower.recoil = 0.12
+                self.effects.add(
+                    "burst", tower.position + tower.direction * 18, tower.config.color, 0.12, 12
+                )
 
     def update_projectiles(self, delta_time):
         for projectile in self.projectiles:
             projectile.update(delta_time, self.enemies)
+            if projectile.visual_hits:
+                self.effects.impact(projectile)
+                projectile.visual_hits.clear()
         self.projectiles = [p for p in self.projectiles if p.active]
 
     def resolve_enemies(self):
@@ -185,6 +199,10 @@ class Game:
         for enemy in self.enemies:
             if not enemy.is_alive:
                 self.gold += enemy.reward
+                self.effects.add("burst", enemy.position, enemy.color, 0.5, 30)
+                self.effects.add(
+                    "text", enemy.position, settings.GOLD_COLOR, 0.9, text=f"+{enemy.reward}g"
+                )
             elif enemy.reached_exit:
                 self.lives = max(0, self.lives - 1)
             else:
@@ -206,6 +224,7 @@ class Game:
 
     def update(self, delta_time):
         if self.screen_state == Screen.PLAYING and not (self.game_over or self.victory):
+            self.effects.update(delta_time)
             self.update_enemies(delta_time)
             self.update_towers(delta_time)
             self.update_projectiles(delta_time)
@@ -333,6 +352,7 @@ class Game:
             self.selected_tower.draw_range(self.screen)
         for entity in [*self.placement.towers.values(), *self.enemies, *self.projectiles]:
             entity.draw(self.screen)
+        self.effects.draw(self.screen, self.small_font)
         if self.screen_state == Screen.PLAYING and not (self.game_over or self.victory):
             self.draw_placement_preview()
         self.screen.set_clip(None)

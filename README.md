@@ -3,14 +3,14 @@
 [![Continuous Integration](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![Pygame](https://img.shields.io/badge/Pygame-2.6.1-green)
-![Version](https://img.shields.io/badge/Version-0.5.0-orange)
+![Version](https://img.shields.io/badge/Version-0.6.0-orange)
 
 A modular 2D tower defense strategy game built with Python and Pygame. Defend a battlefield, purchase and upgrade towers, and survive ten waves of enemies. The project emphasizes configuration-driven mechanics, object-oriented design, and automated testing.
 
 ## Development Status
 
-- Version: 0.5.0
-- Phase: 6.1 — Terrain and Sprites
+- Version: 0.6.0
+- Phase: 6.2 — Animation and Combat Effects
 - Status: Playable prototype; balance and presentation are still under development.
 
 ## Features
@@ -31,6 +31,8 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 
 - Original pixel-art terrain, five tower bases and rotating turrets, and five enemy sprites.
 - Cached PNG loading and geometric fallback when artwork is unavailable.
+
+- Movement-based sprite bobbing, turret recoil, projectile trails, impact particles, splash rings, lightning arcs, frost rings, floating damage and gold rewards.
 
 ## Installation
 
@@ -172,12 +174,14 @@ Simple_TowerDefense/
 │   │   └── spawner.py
 │   ├── ui/
 │   │   ├── menu.py
-│   │   └── sprites.py
+│   │   ├── sprites.py
+│   │   └── effects.py
 │   ├── game.py
 │   └── settings.py
 ├── tests/
 │   ├── test_ui.py
-│   └── test_sprites.py (plus existing test modules)
+│   ├── test_sprites.py
+│   └── test_effects.py (plus existing test modules)
 ├── .gitignore
 ├── main.py
 ├── pyproject.toml
@@ -196,6 +200,10 @@ Simple_TowerDefense/
 
 Original programmatically drawn PNG artwork is stored in `assets/images/`. Terrain uses four grass and four path variants; spawn and exit tiles use distinct markers. Towers have rotating barrels, enemies face their next waypoint, and health bars and upgrade indicators remain visible. No external artwork downloads or additional runtime dependencies are required. Missing artwork falls back to basic graphics.
 
+## Combat Effects
+
+Effects are driven by simulation time, pause with gameplay, and reset when starting a level. The effects manager retains at most 400 transient visuals. Damage labels reflect actual health lost after armor and overkill; lightning arcs follow the actual chain hits. Enemy motion uses a distance-based bob, and turret recoil is visual only. No new dependencies are required.
+
 ## Testing and Code Quality
 
 ```powershell
@@ -208,7 +216,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Expected total: 61 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Expected total: 66 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -227,7 +235,8 @@ Create a feature branch from main, implement changes and tests, validate locally
 - Phase 4: Multiple towers and enemies, special effects, upgrades, selling and finite waves.
 - Phase 5: Main menu, pause/resume, speed controls, restart, settings and level selection.
 - Phase 6.1: Terrain textures and tower/enemy sprites.
-- Phase 6.2–6.6 (planned): Animation, audio, saves, balance, packaging and release.
+- Phase 6.2: Animation and combat effects.
+- Phase 6.3–6.6 (planned): Audio, saves, balance, packaging and release.
 
 ## Known Limitations
 
@@ -235,12 +244,20 @@ Create a feature branch from main, implement changes and tests, validate locally
 - FPS settings are session-only; persistent settings and saved games are not implemented.
 - Menus use mouse navigation with Escape for back/resume.
 - Game balance has not been extensively playtested.
-- Static pixel-art sprites; no animation or audio yet.
+- Walking motion uses sprite bobbing rather than individual frame artwork; audio is not implemented.
 - Configuration files depend on the source repository layout.
 - Targeting assumes a shared enemy path.
 - Tower effect visuals and targeting modes remain limited.
 
 ## Changelog
+
+### 0.6.0
+
+- Added movement-based enemy bobbing and turret recoil.
+- Added projectile trails, impact bursts, cannon splash rings, lightning arcs and frost rings.
+- Added floating actual damage and gold rewards.
+- Added a bounded simulation-time effects manager and five tests.
+- Kept combat statistics and wave rules unchanged.
 
 ### 0.5.0
 
