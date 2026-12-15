@@ -31,7 +31,7 @@ class EnemySpawner:
     def start_wave(self, wave, enemy_types):
         if not self.is_active:
             self.spawn_interval = wave.interval
-            self.queue.extend(enemy_types[kind] for kind in wave.enemies)
+            self.queue.extend({**enemy_types[kind], "kind": kind} for kind in wave.enemies)
             self.spawn_timer = self.spawn_interval
 
     def update(self, delta_time):

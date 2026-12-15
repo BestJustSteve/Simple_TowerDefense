@@ -12,6 +12,7 @@ from simple_tower_defense.entities.tower import Tower
 from simple_tower_defense.systems.placement import TowerPlacement
 from simple_tower_defense.systems.spawner import EnemySpawner
 from simple_tower_defense.ui.menu import Menu, Screen
+from simple_tower_defense.ui.sprites import draw_terrain
 
 
 class Game:
@@ -326,7 +327,7 @@ class Game:
 
     def render(self):
         self.screen.fill(settings.BACKGROUND_COLOR)
-        self.game_map.draw(self.screen)
+        draw_terrain(self.screen, self.game_map)
         self.screen.set_clip(pygame.Rect(0, 80, settings.MAP_WIDTH, settings.MAP_HEIGHT))
         if self.selected_tower:
             self.selected_tower.draw_range(self.screen)
