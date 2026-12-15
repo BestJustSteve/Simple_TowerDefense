@@ -65,6 +65,10 @@ class Menu:
         if state == Screen.SETTINGS:
             return [
                 (f"Show FPS: {'On' if g.show_fps else 'Off'}", self.toggle_fps),
+                (f"Master: {g.audio.master}%", lambda: g.audio.cycle("master")),
+                (f"Music: {g.audio.music}%", lambda: g.audio.cycle("music")),
+                (f"Effects: {g.audio.effects}%", lambda: g.audio.cycle("effects")),
+                (f"Mute: {'On' if g.audio.muted else 'Off'}", g.audio.toggle_mute),
                 ("Back", lambda: self.go(self.return_screen)),
             ]
         if state == Screen.CONFIRM_RESTART:

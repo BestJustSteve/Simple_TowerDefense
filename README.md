@@ -3,14 +3,14 @@
 [![Continuous Integration](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![Pygame](https://img.shields.io/badge/Pygame-2.6.1-green)
-![Version](https://img.shields.io/badge/Version-0.6.0-orange)
+![Version](https://img.shields.io/badge/Version-0.7.0-orange)
 
 A modular 2D tower defense strategy game built with Python and Pygame. Defend a battlefield, purchase and upgrade towers, and survive ten waves of enemies. The project emphasizes configuration-driven mechanics, object-oriented design, and automated testing.
 
 ## Development Status
 
-- Version: 0.6.0
-- Phase: 6.2 — Animation and Combat Effects
+- Version: 0.7.0
+- Phase: 6.3 — Audio and Music
 - Status: Playable prototype; balance and presentation are still under development.
 
 ## Features
@@ -33,6 +33,8 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 - Cached PNG loading and geometric fallback when artwork is unavailable.
 
 - Movement-based sprite bobbing, turret recoil, projectile trails, impact particles, splash rings, lightning arcs, frost rings, floating damage and gold rewards.
+
+- Original sound effects, looping menu and battle music, result jingles and session volume controls.
 
 ## Installation
 
@@ -85,7 +87,7 @@ Choose Play on the main menu and select The First Stand or Crossroads. Start wit
 
 ## Menus and Settings
 
-Play opens level selection. Pause freezes simulation and allows resume, restart (with confirmation), settings or return to the main menu (ending the current run). The result screen offers replay, level selection and the main menu. Settings can toggle FPS display for the current application session. Speed resets to 1x when starting or restarting a level.
+Play opens level selection. Pause freezes simulation and allows resume, restart (with confirmation), settings or return to the main menu (ending the current run). The result screen offers replay, level selection and the main menu. Settings can toggle FPS display, master volume, music volume, effects volume and mute for the current application session. Speed resets to 1x when starting or restarting a level.
 
 ## Default Configuration
 
@@ -152,7 +154,9 @@ Simple_TowerDefense/
 ├── .github/
 │   ├── workflows/ci.yml
 │   └── dependabot.yml
-├── assets/images/  # Terrain, tower and enemy PNGs
+├── assets/
+│   ├── images/  # Terrain, tower and enemy PNGs
+│   └── sounds/  # Original WAV music and effects
 ├── data/
 │   ├── maps/
 │   │   ├── level_01.json
@@ -175,13 +179,15 @@ Simple_TowerDefense/
 │   ├── ui/
 │   │   ├── menu.py
 │   │   ├── sprites.py
-│   │   └── effects.py
+│   │   ├── effects.py
+│   │   └── audio.py
 │   ├── game.py
 │   └── settings.py
 ├── tests/
 │   ├── test_ui.py
 │   ├── test_sprites.py
-│   └── test_effects.py (plus existing test modules)
+│   ├── test_effects.py
+│   └── test_audio.py (plus existing test modules)
 ├── .gitignore
 ├── main.py
 ├── pyproject.toml
@@ -204,6 +210,12 @@ Original programmatically drawn PNG artwork is stored in `assets/images/`. Terra
 
 Effects are driven by simulation time, pause with gameplay, and reset when starting a level. The effects manager retains at most 400 transient visuals. Damage labels reflect actual health lost after armor and overkill; lightning arcs follow the actual chain hits. Enemy motion uses a distance-based bob, and turret recoil is visual only. No new dependencies are required.
 
+## Audio and Music
+
+Original synthesized WAV assets are stored in `assets/sounds/`. Menu and battle music loop; victory and defeat play one-shot jingles. Towers have individual firing sounds, and Cannon impacts, enemy defeats, purchases, upgrades, sales and wave starts have sound effects.
+
+Open Settings from the main or pause menu to change master (80% default), music (40%) and effects (70%) volume. Each click advances the selected setting by ten percentage points, wrapping from 100% to 0%. Mute preserves the selected volumes. Effective volume is master multiplied by category volume. Settings are session-only. Music pauses in pause/settings/restart-confirmation screens; effects stop on those transitions. Audio is optional and missing audio devices or assets do not prevent gameplay. Audio playback is real-time rather than accelerated by simulation speed.
+
 ## Testing and Code Quality
 
 ```powershell
@@ -216,7 +228,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Expected total: 66 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Expected total: 71 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -236,20 +248,27 @@ Create a feature branch from main, implement changes and tests, validate locally
 - Phase 5: Main menu, pause/resume, speed controls, restart, settings and level selection.
 - Phase 6.1: Terrain textures and tower/enemy sprites.
 - Phase 6.2: Animation and combat effects.
-- Phase 6.3–6.6 (planned): Audio, saves, balance, packaging and release.
+- Phase 6.3: Original audio and volume controls.
+- Phase 6.4–6.6 (planned): Saves, balance, packaging and release.
 
 ## Known Limitations
 
 - Two playable maps share the same wave configuration.
-- FPS settings are session-only; persistent settings and saved games are not implemented.
+- FPS and audio settings are session-only; persistent settings and saved games are not implemented.
 - Menus use mouse navigation with Escape for back/resume.
 - Game balance has not been extensively playtested.
-- Walking motion uses sprite bobbing rather than individual frame artwork; audio is not implemented.
+- Walking motion uses sprite bobbing rather than individual frame artwork.
 - Configuration files depend on the source repository layout.
 - Targeting assumes a shared enemy path.
 - Tower effect visuals and targeting modes remain limited.
 
 ## Changelog
+
+### 0.7.0
+
+- Added original synthesized menu and battle music, result jingles and combat sounds.
+- Added master, music, effects and mute settings.
+- Added optional mixer support and five audio tests.
 
 ### 0.6.0
 
