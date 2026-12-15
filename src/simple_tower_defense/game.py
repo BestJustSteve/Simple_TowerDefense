@@ -11,6 +11,7 @@ from simple_tower_defense.core.wave_config import load_waves
 from simple_tower_defense.entities.tower import Tower
 from simple_tower_defense.systems.placement import TowerPlacement
 from simple_tower_defense.systems.spawner import EnemySpawner
+from simple_tower_defense.ui.audio import Audio
 from simple_tower_defense.ui.effects import Effects
 from simple_tower_defense.ui.menu import Menu, Screen
 from simple_tower_defense.ui.sprites import draw_terrain
@@ -19,6 +20,7 @@ from simple_tower_defense.ui.sprites import draw_terrain
 class Game:
     def __init__(self):
         pygame.init()
+        self.audio = Audio()
         self.screen = pygame.display.set_mode((settings.SCREEN_WIDTH, settings.SCREEN_HEIGHT))
         pygame.display.set_caption(settings.TITLE)
         self.clock = pygame.time.Clock()
@@ -62,6 +64,7 @@ class Game:
         if not (self.wave_active or self.game_over or self.victory):
             self.spawner.start_wave(self.waves[self.wave - 1], self.enemy_types)
             self.wave_active = True
+            self.audio.play("wave")
 
     def clear_selection(self):
         self.selected_config = self.selected_tower = None
@@ -77,16 +80,21 @@ class Game:
         if tower is None:
             return False
         self.gold -= tower.config.cost
+        self.audio.play("purchase")
         return True
 
     def upgrade_selected(self):
         if self.selected_tower is not None and not (self.game_over or self.victory):
+            before_gold = self.gold
             self.gold -= self.selected_tower.upgrade(self.gold)
+            if self.gold < before_gold:
+                self.audio.play("upgrade")
 
     def sell_selected(self):
         if self.selected_tower is not None and not (self.game_over or self.victory):
             tower = self.selected_tower
             self.gold += tower.sell_value
+            self.audio.play("sell")
             del self.placement.towers[tower.grid_position]
             self.clear_selection()
 
@@ -181,6 +189,7 @@ class Game:
             projectile = tower.update(delta_time, self.enemies)
             if projectile is not None:
                 self.projectiles.append(projectile)
+                self.audio.play(tower.config.id)
                 tower.recoil = 0.12
                 self.effects.add(
                     "burst", tower.position + tower.direction * 18, tower.config.color, 0.12, 12
@@ -191,6 +200,8 @@ class Game:
             projectile.update(delta_time, self.enemies)
             if projectile.visual_hits:
                 self.effects.impact(projectile)
+                if projectile.config and projectile.config.id == "cannon":
+                    self.audio.play("explosion")
                 projectile.visual_hits.clear()
         self.projectiles = [p for p in self.projectiles if p.active]
 
@@ -199,6 +210,7 @@ class Game:
         for enemy in self.enemies:
             if not enemy.is_alive:
                 self.gold += enemy.reward
+                self.audio.play("enemy_down")
                 self.effects.add("burst", enemy.position, enemy.color, 0.5, 30)
                 self.effects.add(
                     "text", enemy.position, settings.GOLD_COLOR, 0.9, text=f"+{enemy.reward}g"
@@ -367,6 +379,7 @@ class Game:
             while self.running:
                 dt = self.clock.tick(settings.FPS) / 1000
                 self.handle_events()
+                self.audio.sync(self.screen_state.name, self.victory)
                 if self.screen_state == Screen.PLAYING:
                     for _ in range(self.speed):
                         self.update(min(dt, 0.05))
