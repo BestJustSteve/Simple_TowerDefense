@@ -1,0 +1,174 @@
+"""Versioned, atomic local game checkpoints and preferences."""
+
+import json
+import os
+import tempfile
+from pathlib import Path
+
+from simple_tower_defense import settings
+
+
+def save_directory():
+    override = os.environ.get("SIMPLE_TOWER_DEFENSE_SAVE_DIR")
+    if override:
+        return Path(override)
+    base = os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_DATA_HOME")
+    return (Path(base) if base else Path.home() / ".local/share") / "SimpleTowerDefense"
+
+
+class Store:
+    def __init__(self, directory=None):
+        self.directory = Path(directory) if directory is not None else save_directory()
+
+    def read(self, name):
+        try:
+            data = json.loads((self.directory / f"{name}.json").read_text(encoding="utf-8"))
+            if isinstance(data, dict) and data.get("schema") == 1:
+                return data
+        except (OSError, ValueError):
+            pass
+        return None
+
+    def write(self, name, data):
+        path = self.directory / f"{name}.json"
+        temporary = None
+        try:
+            self.directory.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=self.directory, delete=False
+            ) as file:
+                temporary = Path(file.name)
+                json.dump({**data, "schema": 1}, file, indent=2, allow_nan=False)
+                file.flush()
+                os.fsync(file.fileno())
+            os.replace(temporary, path)
+            return True
+        except (OSError, ValueError):
+            return False
+        finally:
+            if temporary is not None:
+                try:
+                    temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+    def clear(self, name):
+        try:
+            (self.directory / f"{name}.json").unlink(missing_ok=True)
+            return True
+        except OSError:
+            return False
+
+
+def capture(game):
+    if game.wave_active or game.enemies or game.spawner.is_active or game.game_over or game.victory:
+        raise ValueError("Save between waves only.")
+    return {
+        "map": game.current_map.name,
+        "gold": game.gold,
+        "lives": game.lives,
+        "wave": game.wave,
+        "kills": game.kills,
+        "towers": [
+            {"type": t.config.id, "tile": list(t.grid_position), "level": t.level}
+            for t in game.placement.towers.values()
+        ],
+    }
+
+
+def integer(value, low, high):
+    return isinstance(value, int) and not isinstance(value, bool) and low <= value <= high
+
+
+def restore(game, data):
+    """Validate a checkpoint before replacing any live game state."""
+    from simple_tower_defense.core.game_map import GameMap
+    from simple_tower_defense.systems.placement import TowerPlacement
+
+    try:
+        if data["map"] not in ("level_01.json", "level_02.json"):
+            return False
+        path = settings.MAPS_DIRECTORY / data["map"]
+        board = GameMap(path)
+        if not (
+            integer(data["gold"], 0, 10**9)
+            and integer(data["lives"], 1, board.starting_lives)
+            and integer(data["wave"], 1, len(game.waves))
+            and integer(data["kills"], 0, 10**9)
+            and isinstance(data["towers"], list)
+        ):
+            return False
+        placement = TowerPlacement(board)
+        for entry in data["towers"]:
+            tile = entry["tile"]
+            if not isinstance(tile, list) or len(tile) != 2:
+                return False
+            if not integer(tile[0], 0, board.columns - 1) or not integer(
+                tile[1], 0, board.rows - 1
+            ):
+                return False
+            if not integer(entry["level"], 1, 3):
+                return False
+            config = game.tower_configs[entry["type"]]
+            tower = placement.place(tuple(tile), config, config.cost)
+            if tower is None:
+                return False
+            while tower.level < entry["level"]:
+                tower.upgrade(tower.upgrade_cost)
+    except (KeyError, TypeError, ValueError, OSError):
+        return False
+    game.reset_level(path)
+    game.placement = placement
+    game.gold = data["gold"]
+    game.lives = data["lives"]
+    game.wave = data["wave"]
+    game.kills = data["kills"]
+    return True
+
+
+def preferences(game):
+    return {
+        "show_fps": game.show_fps,
+        "master": game.audio.master,
+        "music": game.audio.music,
+        "effects": game.audio.effects,
+        "muted": game.audio.muted,
+    }
+
+
+def load_preferences(game, data):
+    if not data:
+        return
+    for key in ("master", "music", "effects"):
+        value = data.get(key)
+        if integer(value, 0, 100) and value % 10 == 0:
+            setattr(game.audio, key, value)
+    if isinstance(data.get("muted"), bool):
+        game.audio.muted = data["muted"]
+    if isinstance(data.get("show_fps"), bool):
+        game.show_fps = data["show_fps"]
+    game.audio.refresh()
+
+
+def record_result(store, game):
+    records = store.read("records") or {}
+    levels = records.get("levels")
+    if not isinstance(levels, dict):
+        levels = {}
+    key = game.current_map.name
+    previous = levels.get(key)
+    if not isinstance(previous, dict):
+        previous = {}
+    completed = game.wave if game.victory else game.wave - 1
+
+    def best(field, value):
+        old = previous.get(field, 0)
+        return max(old if integer(old, 0, 10**9) else 0, value)
+
+    levels[key] = {
+        "waves": best("waves", completed),
+        "kills": best("kills", game.kills),
+        "winning_gold": best("winning_gold", game.gold if game.victory else 0),
+        "victory": previous.get("victory") is True or game.victory,
+    }
+    return store.write("records", {"levels": levels})

@@ -5,6 +5,7 @@ import json
 import pygame
 
 from simple_tower_defense import settings
+from simple_tower_defense.core import persistence
 from simple_tower_defense.core.game_map import GameMap
 from simple_tower_defense.core.tower_config import load_tower_configs
 from simple_tower_defense.core.wave_config import load_waves
@@ -32,6 +33,9 @@ class Game:
         self.show_fps = True
         self.screen_state = Screen.PLAYING
         self.reset_level(settings.DEFAULT_MAP)
+        self.store = persistence.Store()
+        self.save_message = ""
+        persistence.load_preferences(self, self.store.read("preferences"))
 
     def reset_level(self, map_path):
         self.current_map = map_path
@@ -42,6 +46,7 @@ class Game:
         self.gold = self.game_map.starting_gold
         self.lives = self.game_map.starting_lives
         self.wave = 1
+        self.kills = 0
         self.enemies = []
         self.projectiles = []
         self.effects = Effects()
@@ -59,6 +64,39 @@ class Game:
         self.upgrade_button = pygame.Rect(x, 493, 216, 32)
         self.sell_button = pygame.Rect(x, 531, 216, 32)
         self.start_wave_button = pygame.Rect(x, 663, 216, 43)
+
+    def save_checkpoint(self):
+        try:
+            data = persistence.capture(self)
+        except ValueError:
+            self.save_message = "Save available between waves only."
+            return False
+        ok = self.store.write("checkpoint", data)
+        self.save_message = "Checkpoint saved." if ok else "Could not save checkpoint."
+        return ok
+
+    def continue_game(self):
+        data = self.store.read("checkpoint")
+        if data and persistence.restore(self, data):
+            self.save_message = "Checkpoint restored."
+            return True
+        self.save_message = "No valid checkpoint available."
+        return False
+
+    def new_run(self, path):
+        self.reset_level(path)
+        self.save_checkpoint()
+
+    def save_preferences(self):
+        return self.store.write("preferences", persistence.preferences(self))
+
+    def level_label(self, path, name):
+        records = self.store.read("records") or {}
+        levels = records.get("levels", {})
+        record = levels.get(path.name, {}) if isinstance(levels, dict) else {}
+        if isinstance(record, dict) and record.get("victory") is True:
+            return f"{name} (Completed)"
+        return name
 
     def start_wave(self):
         if not (self.wave_active or self.game_over or self.victory):
@@ -210,6 +248,7 @@ class Game:
         for enemy in self.enemies:
             if not enemy.is_alive:
                 self.gold += enemy.reward
+                self.kills += 1
                 self.audio.play("enemy_down")
                 self.effects.add("burst", enemy.position, enemy.color, 0.5, 30)
                 self.effects.add(
@@ -233,6 +272,7 @@ class Game:
                 self.clear_selection()
             else:
                 self.wave += 1
+                self.save_checkpoint()
 
     def update(self, delta_time):
         if self.screen_state == Screen.PLAYING and not (self.game_over or self.victory):
@@ -244,6 +284,12 @@ class Game:
             self.update_wave()
             if self.game_over or self.victory:
                 self.screen_state = Screen.RESULT
+                if persistence.record_result(self.store, self):
+                    self.save_message = "Result recorded."
+                else:
+                    self.save_message = "Could not record result."
+                if not self.store.clear("checkpoint"):
+                    self.save_message = "Could not remove old checkpoint."
 
     def draw_text(self, text, position, color=settings.TEXT_COLOR, small=False):
         self.screen.blit(
@@ -385,4 +431,5 @@ class Game:
                         self.update(min(dt, 0.05))
                 self.render()
         finally:
+            self.save_preferences()
             pygame.quit()
