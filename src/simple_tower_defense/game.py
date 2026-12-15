@@ -11,6 +11,7 @@ from simple_tower_defense.core.wave_config import load_waves
 from simple_tower_defense.entities.tower import Tower
 from simple_tower_defense.systems.placement import TowerPlacement
 from simple_tower_defense.systems.spawner import EnemySpawner
+from simple_tower_defense.ui.menu import Menu, Screen
 
 
 class Game:
@@ -22,8 +23,18 @@ class Game:
         self.font = pygame.font.Font(None, 28)
         self.small_font = pygame.font.Font(None, 21)
         self.running = True
+        self.menu = Menu(self)
+        self.speed = 1
+        self.show_fps = True
+        self.screen_state = Screen.PLAYING
+        self.reset_level(settings.DEFAULT_MAP)
+
+    def reset_level(self, map_path):
+        self.current_map = map_path
+        self.speed = 1
         self.game_over = self.victory = False
-        self.game_map = GameMap(settings.DEFAULT_MAP)
+        self.screen_state = Screen.PLAYING
+        self.game_map = GameMap(map_path)
         self.gold = self.game_map.starting_gold
         self.lives = self.game_map.starting_lives
         self.wave = 1
@@ -101,27 +112,54 @@ class Game:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
-            elif event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE:
-                    self.running = False
-                elif event.key == pygame.K_SPACE:
-                    self.start_wave()
-                elif event.key == pygame.K_c:
-                    self.clear_selection()
-                elif event.key == pygame.K_u:
-                    self.upgrade_selected()
-                elif event.key == pygame.K_s:
-                    self.sell_selected()
-                elif pygame.K_1 <= event.key <= pygame.K_5 and not (self.game_over or self.victory):
-                    keys = list(self.tower_configs)
-                    index = event.key - pygame.K_1
-                    if index < len(keys):
-                        self.select_tower_type(keys[index])
-            elif event.type == pygame.MOUSEBUTTONDOWN:
-                if event.button == 1:
-                    self.handle_left_click(event.pos)
-                elif event.button == 3:
-                    self.clear_selection()
+            elif self.screen_state != Screen.PLAYING:
+                self.menu.handle(event)
+            elif event.type == pygame.KEYDOWN and event.key in (pygame.K_ESCAPE, pygame.K_p):
+                self.screen_state = Screen.PAUSED
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_f:
+                self.cycle_speed()
+            elif (
+                event.type == pygame.MOUSEBUTTONDOWN
+                and event.button == 1
+                and self.menu.pause_button.collidepoint(event.pos)
+            ):
+                self.screen_state = Screen.PAUSED
+            elif (
+                event.type == pygame.MOUSEBUTTONDOWN
+                and event.button == 1
+                and self.menu.speed_button.collidepoint(event.pos)
+            ):
+                self.cycle_speed()
+            else:
+                self.handle_game_event(event)
+
+    def cycle_speed(self):
+        self.speed = {1: 2, 2: 3, 3: 1}[self.speed]
+
+    def handle_game_event(self, event):
+        if event.type == pygame.QUIT:
+            self.running = False
+        elif event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                self.running = False
+            elif event.key == pygame.K_SPACE:
+                self.start_wave()
+            elif event.key == pygame.K_c:
+                self.clear_selection()
+            elif event.key == pygame.K_u:
+                self.upgrade_selected()
+            elif event.key == pygame.K_s:
+                self.sell_selected()
+            elif pygame.K_1 <= event.key <= pygame.K_5 and not (self.game_over or self.victory):
+                keys = list(self.tower_configs)
+                index = event.key - pygame.K_1
+                if index < len(keys):
+                    self.select_tower_type(keys[index])
+        elif event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 1:
+                self.handle_left_click(event.pos)
+            elif event.button == 3:
+                self.clear_selection()
 
     def update_enemies(self, delta_time):
         self.enemies.extend(self.spawner.update(delta_time))
@@ -166,12 +204,14 @@ class Game:
                 self.wave += 1
 
     def update(self, delta_time):
-        if not (self.game_over or self.victory):
+        if self.screen_state == Screen.PLAYING and not (self.game_over or self.victory):
             self.update_enemies(delta_time)
             self.update_towers(delta_time)
             self.update_projectiles(delta_time)
             self.resolve_enemies()
             self.update_wave()
+            if self.game_over or self.victory:
+                self.screen_state = Screen.RESULT
 
     def draw_text(self, text, position, color=settings.TEXT_COLOR, small=False):
         self.screen.blit(
@@ -187,7 +227,12 @@ class Game:
             (550, f"FPS: {self.clock.get_fps():.0f}"),
             (725, f"Towers: {len(self.placement.towers)}"),
         ]:
-            self.draw_text(text, (x, 30), settings.GOLD_COLOR if x == 25 else settings.TEXT_COLOR)
+            if x != 550 or self.show_fps:
+                self.draw_text(
+                    text, (x, 30), settings.GOLD_COLOR if x == 25 else settings.TEXT_COLOR
+                )
+        self.draw_button(self.menu.speed_button, f"Speed: {self.speed}x (F)")
+        self.draw_button(self.menu.pause_button, "Pause (P)")
 
     def draw_button(self, rect, label, enabled=True, selected=False):
         color = settings.BUTTON_SELECTED_COLOR if selected else settings.BUTTON_COLOR
@@ -287,27 +332,23 @@ class Game:
             self.selected_tower.draw_range(self.screen)
         for entity in [*self.placement.towers.values(), *self.enemies, *self.projectiles]:
             entity.draw(self.screen)
-        if not (self.game_over or self.victory):
+        if self.screen_state == Screen.PLAYING and not (self.game_over or self.victory):
             self.draw_placement_preview()
         self.screen.set_clip(None)
         self.draw_hud()
         self.draw_sidebar()
-        if self.game_over or self.victory:
-            overlay = pygame.Surface(self.screen.get_size(), pygame.SRCALPHA)
-            overlay.fill((0, 0, 0, 180))
-            self.screen.blit(overlay, (0, 0))
-            text = pygame.font.Font(None, 72).render(
-                "VICTORY" if self.victory else "GAME OVER", True, settings.TEXT_COLOR
-            )
-            self.screen.blit(text, text.get_rect(center=self.screen.get_rect().center))
+        self.menu.draw()
         pygame.display.flip()
 
     def run(self):
+        self.screen_state = Screen.MAIN
         try:
             while self.running:
                 dt = self.clock.tick(settings.FPS) / 1000
                 self.handle_events()
-                self.update(dt)
+                if self.screen_state == Screen.PLAYING:
+                    for _ in range(self.speed):
+                        self.update(min(dt, 0.05))
                 self.render()
         finally:
             pygame.quit()

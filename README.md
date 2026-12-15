@@ -3,14 +3,14 @@
 [![Continuous Integration](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![Pygame](https://img.shields.io/badge/Pygame-2.6.1-green)
-![Version](https://img.shields.io/badge/Version-0.3.0-orange)
+![Version](https://img.shields.io/badge/Version-0.4.0-orange)
 
 A modular 2D tower defense strategy game built with Python and Pygame. Defend a battlefield, purchase and upgrade towers, and survive ten waves of enemies. The project emphasizes configuration-driven mechanics, object-oriented design, and automated testing.
 
 ## Development Status
 
-- Version: 0.3.0
-- Phase: 4 — Gameplay Expansion
+- Version: 0.4.0
+- Phase: 5 — User Interface
 - Status: Playable prototype; balance and presentation are still under development.
 
 ## Features
@@ -25,6 +25,9 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 - Gold rewards, player lives and ten configurable waves.
 - Victory and defeat conditions.
 - GitHub Actions, Ruff, Pytest, coverage reporting and Dependabot.
+
+- Main menu, level selection, pause/resume, restart and result menus.
+- Two battlefields, 1×/2×/3× simulation speed and an FPS display setting.
 
 ## Installation
 
@@ -59,7 +62,7 @@ python main.py
 
 ## How to Play
 
-Start with 250 gold and 20 lives. Select a tower in the sidebar, then click an available grass tile. Green outlines indicate valid placements; red outlines indicate invalid placements or insufficient gold. Right-click to leave construction mode. Select an existing tower to inspect, upgrade or sell it. Start each wave using Space or the Start Wave button. Enemies that escape cost one life; defeated enemies award gold. Complete all ten waves with at least one life remaining to win.
+Choose Play on the main menu and select The First Stand or Crossroads. Start with 250 gold and 20 lives. Select a tower in the sidebar, then click an available grass tile. Green outlines indicate valid placements; red outlines indicate invalid placements or insufficient gold. Right-click to leave construction mode. Select an existing tower to inspect, upgrade or sell it. Start each wave using Space or the Start Wave button. Enemies that escape cost one life; defeated enemies award gold. Complete all ten waves with at least one life remaining to win.
 
 ## Controls
 
@@ -71,7 +74,13 @@ Start with 250 gold and 20 lives. Select a tower in the sidebar, then click an a
 | U | Upgrade selected tower |
 | S | Sell selected tower |
 | Space | Start wave |
-| Escape | Exit |
+| P / Escape | Pause or resume; return from menus |
+| F | Cycle simulation speed (1x, 2x, 3x) |
+| Window close / Main menu Quit | Exit |
+
+## Menus and Settings
+
+Play opens level selection. Pause freezes simulation and allows resume, restart (with confirmation), settings or return to the main menu (ending the current run). The result screen offers replay, level selection and the main menu. Settings can toggle FPS display for the current application session. Speed resets to 1x when starting or restarting a level.
 
 ## Default Configuration
 
@@ -83,7 +92,8 @@ Start with 250 gold and 20 lives. Select a tower in the sidebar, then click an a
 | Tile size | 40 pixels |
 | Starting gold | 250 |
 | Starting lives | 20 |
-| Waves | 10 |
+| Waves per map | 10 |
+| Maps | 2 |
 
 ## Towers
 
@@ -139,7 +149,9 @@ Simple_TowerDefense/
 │   └── dependabot.yml
 ├── assets/
 ├── data/
-│   ├── maps/level_01.json
+│   ├── maps/
+│   │   ├── level_01.json
+│   │   └── level_02.json
 │   ├── enemies.json
 │   ├── towers.json
 │   └── waves.json
@@ -156,9 +168,11 @@ Simple_TowerDefense/
 │   │   ├── placement.py
 │   │   └── spawner.py
 │   ├── ui/
+│   │   └── menu.py
 │   ├── game.py
 │   └── settings.py
 ├── tests/
+│   └── test_ui.py (plus existing test modules)
 ├── .gitignore
 ├── main.py
 ├── pyproject.toml
@@ -168,7 +182,7 @@ Simple_TowerDefense/
 
 ## Configuration
 
-- `data/maps/level_01.json`: battlefield and starting resources.
+- `data/maps/level_01.json` and `level_02.json`: battlefields and starting resources.
 - `data/towers.json`: tower statistics and special effects.
 - `data/enemies.json`: enemy archetypes.
 - `data/waves.json`: wave composition and spawn intervals.
@@ -185,7 +199,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. The expected suite size is 50 cases if the previous 41 tests are unchanged; use Pytest output as the authoritative count.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Expected total: 58 if all 50 previous tests are unchanged; use Pytest output as the authoritative count.
 
 ## Continuous Integration
 
@@ -207,7 +221,9 @@ Create a feature branch from main, implement changes and tests, validate locally
 
 ## Known Limitations
 
-- One playable map; no level selection or restart yet.
+- Two playable maps share the same wave configuration.
+- FPS settings are session-only; persistent settings and saved games are not implemented.
+- Menus use mouse navigation with Escape for back/resume.
 - Game balance has not been extensively playtested.
 - Basic geometric graphics; no audio or animation assets yet.
 - Configuration files depend on the source repository layout.
@@ -215,6 +231,13 @@ Create a feature branch from main, implement changes and tests, validate locally
 - Tower effect visuals and targeting modes remain limited.
 
 ## Changelog
+
+### 0.4.0
+
+- Added main menu, level selection, pause/resume, restart confirmation and result screens.
+- Added Crossroads, a second map.
+- Added 1x, 2x and 3x simulation speed and FPS display toggle.
+- Added eight UI and state integration tests.
 
 ### 0.3.0
 
