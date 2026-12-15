@@ -123,7 +123,9 @@ class Menu:
         subtitle = {
             Screen.MAIN: "Build. Defend. Survive.",
             Screen.CONFIRM_RESTART: "Current progress will be lost.",
-            Screen.RESULT: f"Wave {g.wave}/{len(g.waves)}   |   Lives: {g.lives}   |   Gold: {g.gold}",
+            Screen.RESULT: (
+                f"Wave {g.wave}/{len(g.waves)}   |   Lives: {g.lives}   |   Gold: {g.gold}"
+            ),
         }.get(state, "")
         text = g.font.render(subtitle, True, settings.TEXT_COLOR)
         g.screen.blit(text, text.get_rect(center=(settings.SCREEN_WIDTH // 2, 220)))
