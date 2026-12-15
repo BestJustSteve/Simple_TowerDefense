@@ -39,25 +39,34 @@ class Menu:
 
     def restart(self):
         self.game.reset_level(self.game.current_map)
+        self.game.save_checkpoint()
 
     def buttons(self):
         g = self.game
         state = g.screen_state
         if state == Screen.MAIN:
             return [
-                ("Play", lambda: self.go(Screen.LEVELS)),
+                ("Continue", g.continue_game),
+                ("New Game", lambda: self.go(Screen.LEVELS)),
                 ("Settings", self.open_settings),
                 ("Quit", self.quit),
             ]
         if state == Screen.LEVELS:
             return [
-                ("The First Stand", lambda: g.reset_level(settings.DEFAULT_MAP)),
-                ("Crossroads", lambda: g.reset_level(settings.MAPS_DIRECTORY / "level_02.json")),
+                (
+                    g.level_label(settings.DEFAULT_MAP, "The First Stand"),
+                    lambda: g.new_run(settings.DEFAULT_MAP),
+                ),
+                (
+                    g.level_label(settings.MAPS_DIRECTORY / "level_02.json", "Crossroads"),
+                    lambda: g.new_run(settings.MAPS_DIRECTORY / "level_02.json"),
+                ),
                 ("Back", lambda: self.go(Screen.MAIN)),
             ]
         if state == Screen.PAUSED:
             return [
                 ("Resume", lambda: self.go(Screen.PLAYING)),
+                ("Save Checkpoint", g.save_checkpoint),
                 ("Restart level", lambda: self.go(Screen.CONFIRM_RESTART)),
                 ("Settings", self.open_settings),
                 ("Main menu (end run)", lambda: self.go(Screen.MAIN)),
@@ -103,6 +112,8 @@ class Menu:
             for rect, _, action in self.layouts():
                 if rect.collidepoint(event.pos):
                     action()
+                    if state == Screen.SETTINGS:
+                        self.game.save_preferences()
                     break
 
     def draw(self):
@@ -133,5 +144,8 @@ class Menu:
         }.get(state, "")
         text = g.font.render(subtitle, True, settings.TEXT_COLOR)
         g.screen.blit(text, text.get_rect(center=(settings.SCREEN_WIDTH // 2, 220)))
+        if state in (Screen.MAIN, Screen.PAUSED, Screen.RESULT):
+            notice = g.small_font.render(g.save_message, True, settings.TEXT_COLOR)
+            g.screen.blit(notice, notice.get_rect(center=(settings.SCREEN_WIDTH // 2, 255)))
         for rect, label, _ in self.layouts():
             g.draw_button(rect, label, selected=rect.collidepoint(pygame.mouse.get_pos()))
