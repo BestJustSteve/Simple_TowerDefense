@@ -1,565 +1,313 @@
-"""Main game engine."""
+"""Coordinate gameplay, economy, combat and rendering."""
+
+import json
 
 import pygame
 
 from simple_tower_defense import settings
 from simple_tower_defense.core.game_map import GameMap
-from simple_tower_defense.core.tower_config import (
-    TowerConfig,
-    load_tower_configs,
-)
-from simple_tower_defense.entities.enemy import Enemy
-from simple_tower_defense.entities.projectile import Projectile
+from simple_tower_defense.core.tower_config import load_tower_configs
+from simple_tower_defense.core.wave_config import load_waves
 from simple_tower_defense.entities.tower import Tower
 from simple_tower_defense.systems.placement import TowerPlacement
 from simple_tower_defense.systems.spawner import EnemySpawner
 
 
 class Game:
-    """Manages the game lifecycle and main game loop."""
-
-    def __init__(self) -> None:
+    def __init__(self):
         pygame.init()
-
         self.screen = pygame.display.set_mode((settings.SCREEN_WIDTH, settings.SCREEN_HEIGHT))
-
         pygame.display.set_caption(settings.TITLE)
-
         self.clock = pygame.time.Clock()
         self.font = pygame.font.Font(None, 28)
-        self.small_font = pygame.font.Font(None, 23)
-
+        self.small_font = pygame.font.Font(None, 21)
         self.running = True
-        self.game_over = False
-
-        # Map
+        self.game_over = self.victory = False
         self.game_map = GameMap(settings.DEFAULT_MAP)
-
-        # Player state
         self.gold = self.game_map.starting_gold
         self.lives = self.game_map.starting_lives
         self.wave = 1
-
-        # Entities
-        self.enemies: list[Enemy] = []
-        self.projectiles: list[Projectile] = []
-
-        # Tower management
+        self.enemies = []
+        self.projectiles = []
         self.tower_configs = load_tower_configs(settings.TOWERS_CONFIG)
-
+        self.enemy_types = json.loads(settings.ENEMIES_CONFIG.read_text(encoding="utf-8"))
+        self.waves = load_waves(settings.WAVES_CONFIG, self.enemy_types)
         self.placement = TowerPlacement(self.game_map)
-
-        self.selected_config: TowerConfig | None = None
-        self.selected_tower: Tower | None = None
-
-        # Wave management
+        self.selected_config = self.selected_tower = None
         self.spawner = EnemySpawner(self.game_map.get_waypoints())
-
         self.wave_active = False
+        x = settings.MAP_WIDTH + 12
+        self.tower_buttons = {
+            key: pygame.Rect(x, 116 + i * 52, 216, 46) for i, key in enumerate(self.tower_configs)
+        }
+        self.upgrade_button = pygame.Rect(x, 493, 216, 32)
+        self.sell_button = pygame.Rect(x, 531, 216, 32)
+        self.start_wave_button = pygame.Rect(x, 663, 216, 43)
 
-        # User interface
-        self.tower_buttons: dict[str, pygame.Rect] = {}
+    def start_wave(self):
+        if not (self.wave_active or self.game_over or self.victory):
+            self.spawner.start_wave(self.waves[self.wave - 1], self.enemy_types)
+            self.wave_active = True
 
-        for index, tower_id in enumerate(self.tower_configs):
-            self.tower_buttons[tower_id] = pygame.Rect(
-                settings.MAP_WIDTH + 20,
-                settings.HUD_HEIGHT + 60 + index * 85,
-                settings.SIDEBAR_WIDTH - 40,
-                75,
-            )
+    def clear_selection(self):
+        self.selected_config = self.selected_tower = None
 
-        self.start_wave_button = pygame.Rect(
-            settings.MAP_WIDTH + 20,
-            settings.SCREEN_HEIGHT - 70,
-            settings.SIDEBAR_WIDTH - 40,
-            45,
-        )
-
-    def start_wave(self) -> None:
-        """Begin the next enemy wave."""
-
-        if self.wave_active or self.game_over:
-            return
-
-        self.spawner.start(5 + (self.wave - 1) * 2)
-        self.wave_active = True
-
-    def clear_selection(self) -> None:
-        """Clear tower and placement selections."""
-
-        self.selected_config = None
-        self.selected_tower = None
-
-    def select_tower_type(self, tower_id: str) -> None:
-        """Select a tower type for placement."""
-
+    def select_tower_type(self, tower_id):
         self.selected_tower = None
         self.selected_config = self.tower_configs[tower_id]
 
-    def purchase_tower(
-        self,
-        grid_position: tuple[int, int],
-    ) -> bool:
-        """Purchase and place the currently selected tower."""
-
-        if self.selected_config is None or self.game_over:
+    def purchase_tower(self, grid_position):
+        if self.selected_config is None or self.game_over or self.victory:
             return False
-
-        tower = self.placement.place(
-            grid_position,
-            self.selected_config,
-            self.gold,
-        )
-
+        tower = self.placement.place(grid_position, self.selected_config, self.gold)
         if tower is None:
             return False
-
         self.gold -= tower.config.cost
-
         return True
 
-    def handle_left_click(
-        self,
-        position: tuple[int, int],
-    ) -> None:
-        """Handle tower selection and placement."""
+    def upgrade_selected(self):
+        if self.selected_tower is not None and not (self.game_over or self.victory):
+            self.gold -= self.selected_tower.upgrade(self.gold)
 
-        if self.game_over:
+    def sell_selected(self):
+        if self.selected_tower is not None and not (self.game_over or self.victory):
+            tower = self.selected_tower
+            self.gold += tower.sell_value
+            del self.placement.towers[tower.grid_position]
+            self.clear_selection()
+
+    def handle_left_click(self, position):
+        if self.game_over or self.victory:
             return
-
-        if self.start_wave_button.collidepoint(position):
-            self.start_wave()
-            return
-
-        for tower_id, button in self.tower_buttons.items():
+        for button, action in (
+            (self.start_wave_button, self.start_wave),
+            (self.upgrade_button, self.upgrade_selected),
+            (self.sell_button, self.sell_selected),
+        ):
             if button.collidepoint(position):
-                self.select_tower_type(tower_id)
+                action()
                 return
-
-        grid_position = self.game_map.pixel_to_grid(position)
-
+        for key, button in self.tower_buttons.items():
+            if button.collidepoint(position):
+                self.select_tower_type(key)
+                return
+        grid = self.game_map.pixel_to_grid(position)
         if self.selected_config is not None:
-            self.purchase_tower(grid_position)
-            return
+            self.purchase_tower(grid)
+        else:
+            self.selected_tower = self.placement.get_tower(grid)
 
-        self.selected_tower = self.placement.get_tower(grid_position)
-
-    def handle_events(self) -> None:
-        """Process user input and application events."""
-
+    def handle_events(self):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
-
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     self.running = False
-
                 elif event.key == pygame.K_SPACE:
                     self.start_wave()
-
-                elif event.key == pygame.K_1:
-                    if not self.game_over:
-                        self.select_tower_type("arrow")
-
                 elif event.key == pygame.K_c:
                     self.clear_selection()
-
+                elif event.key == pygame.K_u:
+                    self.upgrade_selected()
+                elif event.key == pygame.K_s:
+                    self.sell_selected()
+                elif pygame.K_1 <= event.key <= pygame.K_5 and not (self.game_over or self.victory):
+                    keys = list(self.tower_configs)
+                    index = event.key - pygame.K_1
+                    if index < len(keys):
+                        self.select_tower_type(keys[index])
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1:
                     self.handle_left_click(event.pos)
-
                 elif event.button == 3:
                     self.clear_selection()
 
-    def update_enemies(self, delta_time: float) -> None:
-        """Spawn and move enemies."""
-
+    def update_enemies(self, delta_time):
         self.enemies.extend(self.spawner.update(delta_time))
-
         for enemy in self.enemies:
             enemy.update(delta_time)
+        for enemy in self.enemies:
+            enemy.heal_allies(self.enemies, max(0.0, delta_time))
 
-    def update_towers(self, delta_time: float) -> None:
-        """Update towers and create projectiles."""
-
+    def update_towers(self, delta_time):
         for tower in self.placement.towers.values():
-            projectile = tower.update(
-                delta_time,
-                self.enemies,
-            )
-
+            projectile = tower.update(delta_time, self.enemies)
             if projectile is not None:
                 self.projectiles.append(projectile)
 
-    def update_projectiles(self, delta_time: float) -> None:
-        """Update and remove inactive projectiles."""
-
+    def update_projectiles(self, delta_time):
         for projectile in self.projectiles:
-            projectile.update(delta_time)
+            projectile.update(delta_time, self.enemies)
+        self.projectiles = [p for p in self.projectiles if p.active]
 
-        self.projectiles = [projectile for projectile in self.projectiles if projectile.active]
-
-    def resolve_enemies(self) -> None:
-        """Process enemy deaths, rewards, and escaped enemies."""
-
-        remaining_enemies: list[Enemy] = []
-
+    def resolve_enemies(self):
+        remaining = []
         for enemy in self.enemies:
             if not enemy.is_alive:
                 self.gold += enemy.reward
-
             elif enemy.reached_exit:
                 self.lives = max(0, self.lives - 1)
-
             else:
-                remaining_enemies.append(enemy)
+                remaining.append(enemy)
+        self.enemies = remaining
 
-        self.enemies = remaining_enemies
-
-    def update_wave(self) -> None:
-        """Check game-over and wave completion conditions."""
-
+    def update_wave(self):
         if self.lives <= 0:
             self.game_over = True
             self.wave_active = False
             self.clear_selection()
-            return
-
-        if self.wave_active and not self.spawner.is_active and not self.enemies:
+        elif self.wave_active and not self.spawner.is_active and not self.enemies:
             self.wave_active = False
-            self.wave += 1
+            if self.wave == len(self.waves):
+                self.victory = True
+                self.clear_selection()
+            else:
+                self.wave += 1
 
-    def update(self, delta_time: float) -> None:
-        """Update the complete game state."""
+    def update(self, delta_time):
+        if not (self.game_over or self.victory):
+            self.update_enemies(delta_time)
+            self.update_towers(delta_time)
+            self.update_projectiles(delta_time)
+            self.resolve_enemies()
+            self.update_wave()
 
-        if self.game_over:
-            return
-
-        self.update_enemies(delta_time)
-        self.update_towers(delta_time)
-        self.update_projectiles(delta_time)
-        self.resolve_enemies()
-        self.update_wave()
-
-    def draw_text(
-        self,
-        text: str,
-        position: tuple[int, int],
-        color: tuple[int, int, int] = settings.TEXT_COLOR,
-        small: bool = False,
-    ) -> None:
-        """Render text at a screen position."""
-
-        font = self.small_font if small else self.font
-
-        surface = font.render(text, True, color)
-
-        self.screen.blit(surface, position)
-
-    def draw_hud(self) -> None:
-        """Render the heads-up display."""
-
-        pygame.draw.rect(
-            self.screen,
-            settings.HUD_COLOR,
-            (0, 0, settings.SCREEN_WIDTH, settings.HUD_HEIGHT),
+    def draw_text(self, text, position, color=settings.TEXT_COLOR, small=False):
+        self.screen.blit(
+            (self.small_font if small else self.font).render(text, True, color), position
         )
 
-        labels = [
-            (f"Gold: {self.gold}", 25, settings.GOLD_COLOR),
-            (f"Lives: {self.lives}", 200, settings.TEXT_COLOR),
-            (f"Wave: {self.wave}", 375, settings.TEXT_COLOR),
-            (
-                f"FPS: {self.clock.get_fps():.0f}",
-                550,
-                settings.TEXT_COLOR,
-            ),
-            (
-                f"Towers: {len(self.placement.towers)}",
-                725,
-                settings.TEXT_COLOR,
-            ),
-        ]
+    def draw_hud(self):
+        pygame.draw.rect(self.screen, settings.HUD_COLOR, (0, 0, settings.SCREEN_WIDTH, 80))
+        for x, text in [
+            (25, f"Gold: {self.gold}"),
+            (200, f"Lives: {self.lives}"),
+            (375, f"Wave: {self.wave}/{len(self.waves)}"),
+            (550, f"FPS: {self.clock.get_fps():.0f}"),
+            (725, f"Towers: {len(self.placement.towers)}"),
+        ]:
+            self.draw_text(text, (x, 30), settings.GOLD_COLOR if x == 25 else settings.TEXT_COLOR)
 
-        for text, x, color in labels:
-            self.draw_text(text, (x, 30), color)
+    def draw_button(self, rect, label, enabled=True, selected=False):
+        color = settings.BUTTON_SELECTED_COLOR if selected else settings.BUTTON_COLOR
+        if not enabled:
+            color = settings.BUTTON_DISABLED_COLOR
+        pygame.draw.rect(self.screen, color, rect, border_radius=5)
+        text = self.small_font.render(label, True, settings.TEXT_COLOR)
+        self.screen.blit(text, text.get_rect(center=rect.center))
 
-    def draw_tower_buttons(self) -> None:
-        """Render available tower purchase options."""
-
-        for tower_id, button in self.tower_buttons.items():
-            config = self.tower_configs[tower_id]
-            affordable = self.gold >= config.cost
-
-            color = settings.BUTTON_COLOR
-
-            if not affordable:
-                color = settings.BUTTON_DISABLED_COLOR
-
-            elif self.selected_config == config:
-                color = settings.BUTTON_SELECTED_COLOR
-
-            pygame.draw.rect(
-                self.screen,
-                color,
-                button,
-                border_radius=5,
-            )
-
-            pygame.draw.rect(
-                self.screen,
-                settings.BUTTON_BORDER_COLOR,
-                button,
-                width=1,
-                border_radius=5,
-            )
-
-            self.draw_text(
-                config.name,
-                (button.x + 10, button.y + 10),
-            )
-
-            self.draw_text(
-                f"Cost: {config.cost} Gold",
-                (button.x + 10, button.y + 42),
-                settings.GOLD_COLOR,
-                small=True,
-            )
-
-    def draw_tower_details(self) -> None:
-        """Render the selected tower's statistics."""
-
-        config = self.selected_config
-
-        if self.selected_tower is not None:
-            config = self.selected_tower.config
-
-        if config is None:
-            config = self.tower_configs["arrow"]
-
-        labels = [
-            config.name,
-            f"Damage: {config.damage}",
-            f"Range: {config.range:g} px",
-            f"Cooldown: {config.cooldown:g}s",
-            f"Projectile: {config.projectile_speed:g} px/s",
-        ]
-
-        x = settings.MAP_WIDTH + 20
-        y = settings.HUD_HEIGHT + 160
-
-        for index, label in enumerate(labels):
-            self.draw_text(
-                label,
-                (x, y + index * 25),
-                small=True,
-            )
-
-    def draw_sidebar(self) -> None:
-        """Render tower controls and wave information."""
-
+    def draw_sidebar(self):
+        x = settings.MAP_WIDTH + 12
         pygame.draw.rect(
             self.screen,
             settings.SIDEBAR_COLOR,
-            (
-                settings.MAP_WIDTH,
-                settings.HUD_HEIGHT,
-                settings.SIDEBAR_WIDTH,
-                settings.MAP_HEIGHT,
-            ),
+            (settings.MAP_WIDTH, 80, settings.SIDEBAR_WIDTH, settings.MAP_HEIGHT),
         )
-
-        x = settings.MAP_WIDTH + 20
-
-        self.draw_text(
-            "Build Towers",
-            (x, settings.HUD_HEIGHT + 20),
-        )
-
-        self.draw_tower_buttons()
-        self.draw_tower_details()
-
-        labels = [
-            f"Enemies: {len(self.enemies)}",
-            f"Pending: {self.spawner.remaining_enemies}",
-            f"Projectiles: {len(self.projectiles)}",
-            "",
-            "1: Select Arrow Tower",
-            "Left Click: Build/Select",
-            "Right Click/C: Cancel",
-            "Space: Start Wave",
-        ]
-
-        for index, label in enumerate(labels):
+        self.draw_text("Build Towers", (x, 90))
+        for i, (key, button) in enumerate(self.tower_buttons.items(), 1):
+            config = self.tower_configs[key]
+            self.draw_button(
+                button,
+                f"{i}. {config.name} | {config.cost}",
+                self.gold >= config.cost,
+                self.selected_config == config,
+            )
+        tower = self.selected_tower
+        config = tower.config if tower else self.selected_config
+        if config:
+            self.draw_text(f"{config.name} L{tower.level if tower else 1}", (x, 382), small=True)
             self.draw_text(
-                label,
-                (x, settings.HUD_HEIGHT + 310 + index * 25),
+                f"Damage: {tower.damage if tower else config.damage}", (x, 405), small=True
+            )
+            self.draw_text(
+                f"Range: {tower.range if tower else config.range:g} px", (x, 428), small=True
+            )
+            self.draw_text(
+                f"Cooldown: {tower.cooldown if tower else config.cooldown:.2f}s",
+                (x, 451),
                 small=True,
             )
-
-        color = settings.BUTTON_COLOR
-        label = "Start Wave"
-
-        if self.game_over:
-            color = settings.EXIT_COLOR
-            label = "Game Over"
-
-        elif self.wave_active:
-            color = settings.BUTTON_DISABLED_COLOR
-            label = "Wave Active"
-
-        pygame.draw.rect(
-            self.screen,
-            color,
-            self.start_wave_button,
-            border_radius=5,
+        else:
+            self.draw_text("Select a tower to inspect", (x, 390), small=True)
+        cost = tower.upgrade_cost if tower else None
+        upgrade = f"Upgrade (U): {cost} gold" if cost else "Upgrade (U)"
+        if tower and cost is None:
+            upgrade = "Maximum level"
+        self.draw_button(self.upgrade_button, upgrade, cost is not None and self.gold >= cost)
+        self.draw_button(
+            self.sell_button,
+            f"Sell (S): {tower.sell_value} gold" if tower else "Sell (S)",
+            tower is not None,
+        )
+        self.draw_text(
+            f"Enemies: {len(self.enemies)} | Pending: {self.spawner.remaining_enemies}",
+            (x, 579),
+            small=True,
+        )
+        self.draw_text("Right click / C: Cancel", (x, 604), small=True)
+        self.draw_text("Space: Start wave", (x, 629), small=True)
+        label = (
+            "Victory"
+            if self.victory
+            else "Game Over"
+            if self.game_over
+            else ("Wave Active" if self.wave_active else "Start Wave")
+        )
+        self.draw_button(
+            self.start_wave_button, label, not (self.wave_active or self.game_over or self.victory)
         )
 
-        text = self.font.render(
-            label,
-            True,
-            settings.TEXT_COLOR,
-        )
-
-        self.screen.blit(
-            text,
-            text.get_rect(center=self.start_wave_button.center),
-        )
-
-    def draw_placement_preview(self) -> None:
-        """Render a tower preview beneath the mouse."""
-
+    def draw_placement_preview(self):
         if self.selected_config is None:
             return
-
-        mouse_position = pygame.mouse.get_pos()
-
-        grid_position = self.game_map.pixel_to_grid(mouse_position)
-
-        column, row = grid_position
-
-        if not (0 <= column < self.game_map.columns and 0 <= row < self.game_map.rows):
+        grid = self.game_map.pixel_to_grid(pygame.mouse.get_pos())
+        x, y = grid
+        if not (0 <= x < self.game_map.columns and 0 <= y < self.game_map.rows):
             return
-
-        valid = self.placement.can_place(
-            grid_position,
-            self.selected_config,
-            self.gold,
-        )
-
-        color = settings.VALID_PLACEMENT_COLOR if valid else settings.INVALID_PLACEMENT_COLOR
-
-        tile_size = self.game_map.tile_size
-
-        rect = pygame.Rect(
-            column * tile_size,
-            settings.HUD_HEIGHT + row * tile_size,
-            tile_size,
-            tile_size,
-        )
-
-        overlay = pygame.Surface(
-            (tile_size, tile_size),
-            pygame.SRCALPHA,
-        )
-
-        overlay.fill((*color, 100))
-        self.screen.blit(overlay, rect)
-
+        valid = self.placement.can_place(grid, self.selected_config, self.gold)
+        size = self.game_map.tile_size
+        rect = pygame.Rect(x * size, settings.HUD_HEIGHT + y * size, size, size)
         pygame.draw.rect(
             self.screen,
-            color,
+            settings.VALID_PLACEMENT_COLOR if valid else settings.INVALID_PLACEMENT_COLOR,
             rect,
-            width=2,
+            2,
         )
-
         if valid:
-            preview = Tower(
-                grid_position=grid_position,
-                position=self.game_map.grid_to_pixel(grid_position),
-                config=self.selected_config,
-            )
-
+            preview = Tower(grid, self.game_map.grid_to_pixel(grid), self.selected_config)
             preview.draw_range(self.screen)
             preview.draw(self.screen)
 
-    def draw_game_over(self) -> None:
-        """Render the game-over message."""
-
-        overlay = pygame.Surface(
-            (settings.SCREEN_WIDTH, settings.SCREEN_HEIGHT),
-            pygame.SRCALPHA,
-        )
-
-        overlay.fill((0, 0, 0, 180))
-        self.screen.blit(overlay, (0, 0))
-
-        font = pygame.font.Font(None, 72)
-
-        title = font.render(
-            "GAME OVER",
-            True,
-            settings.ENEMY_COLOR,
-        )
-
-        self.screen.blit(
-            title,
-            title.get_rect(center=self.screen.get_rect().center),
-        )
-
-    def render(self) -> None:
-        """Render the current game state."""
-
+    def render(self):
         self.screen.fill(settings.BACKGROUND_COLOR)
-
         self.game_map.draw(self.screen)
-
-        # Restrict battlefield graphics to the map.
-        map_rect = pygame.Rect(
-            0,
-            settings.HUD_HEIGHT,
-            settings.MAP_WIDTH,
-            settings.MAP_HEIGHT,
-        )
-
-        self.screen.set_clip(map_rect)
-
-        if self.selected_tower is not None:
+        self.screen.set_clip(pygame.Rect(0, 80, settings.MAP_WIDTH, settings.MAP_HEIGHT))
+        if self.selected_tower:
             self.selected_tower.draw_range(self.screen)
-
-        for tower in self.placement.towers.values():
-            tower.draw(self.screen)
-
-        for enemy in self.enemies:
-            enemy.draw(self.screen)
-
-        for projectile in self.projectiles:
-            projectile.draw(self.screen)
-
-        if not self.game_over:
+        for entity in [*self.placement.towers.values(), *self.enemies, *self.projectiles]:
+            entity.draw(self.screen)
+        if not (self.game_over or self.victory):
             self.draw_placement_preview()
-
         self.screen.set_clip(None)
-
         self.draw_hud()
         self.draw_sidebar()
-
-        if self.game_over:
-            self.draw_game_over()
-
+        if self.game_over or self.victory:
+            overlay = pygame.Surface(self.screen.get_size(), pygame.SRCALPHA)
+            overlay.fill((0, 0, 0, 180))
+            self.screen.blit(overlay, (0, 0))
+            text = pygame.font.Font(None, 72).render(
+                "VICTORY" if self.victory else "GAME OVER", True, settings.TEXT_COLOR
+            )
+            self.screen.blit(text, text.get_rect(center=self.screen.get_rect().center))
         pygame.display.flip()
 
-    def run(self) -> None:
-        """Execute the main game loop."""
-
+    def run(self):
         try:
             while self.running:
-                delta_time = self.clock.tick(settings.FPS) / 1000.0
-
+                dt = self.clock.tick(settings.FPS) / 1000
                 self.handle_events()
-                self.update(delta_time)
+                self.update(dt)
                 self.render()
-
         finally:
             pygame.quit()

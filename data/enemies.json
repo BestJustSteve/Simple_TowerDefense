@@ -1,0 +1,59 @@
+{
+    "grunt": {
+        "health": 100,
+        "speed": 100,
+        "reward": 10,
+        "armor": 0,
+        "color": [
+            200,
+            75,
+            75
+        ]
+    },
+    "runner": {
+        "health": 65,
+        "speed": 180,
+        "reward": 12,
+        "armor": 0,
+        "color": [
+            235,
+            150,
+            65
+        ]
+    },
+    "tank": {
+        "health": 350,
+        "speed": 55,
+        "reward": 30,
+        "armor": 0.25,
+        "color": [
+            120,
+            100,
+            85
+        ]
+    },
+    "healer": {
+        "health": 180,
+        "speed": 85,
+        "reward": 25,
+        "armor": 0,
+        "color": [
+            110,
+            200,
+            130
+        ],
+        "heal_rate": 15,
+        "heal_range": 90
+    },
+    "boss": {
+        "health": 1500,
+        "speed": 45,
+        "reward": 150,
+        "armor": 0.35,
+        "color": [
+            155,
+            85,
+            185
+        ]
+    }
+}
