@@ -13,9 +13,16 @@ class Projectile:
         self.target, self.damage, self.speed = target, damage, speed
         self.config = config
         self.active = True
+        self.visual_hits = []
+        self.trail = []
+
+    def hit(self, enemy):
+        before = enemy.health
+        enemy.take_damage(self.damage)
+        self.visual_hits.append((enemy.position.copy(), before - enemy.health))
 
     def impact(self, enemies):
-        self.target.take_damage(self.damage)
+        self.hit(self.target)
         config = self.config
         if config is None:
             return
@@ -26,7 +33,7 @@ class Projectile:
         if config.splash_radius:
             for enemy in candidates:
                 if enemy.position.distance_to(self.target.position) <= config.splash_radius:
-                    enemy.take_damage(self.damage)
+                    self.hit(enemy)
         current = self.target
         for _ in range(config.chain_targets - 1):
             nearby = [
@@ -38,7 +45,7 @@ class Projectile:
                 break
             current = min(nearby, key=lambda e: e.position.distance_squared_to(current.position))
             candidates.remove(current)
-            current.take_damage(self.damage)
+            self.hit(current)
 
     def update(self, delta_time, enemies=()):
         if not self.active:
@@ -46,6 +53,8 @@ class Projectile:
         if not self.target.is_alive or self.target.reached_exit:
             self.active = False
             return
+        self.trail.append(self.position.copy())
+        self.trail = self.trail[-6:]
         direction = self.target.position - self.position
         movement = self.speed * max(0.0, delta_time)
         if direction.length() <= movement:
@@ -57,6 +66,8 @@ class Projectile:
 
     def draw(self, screen):
         if self.active:
+            if len(self.trail) > 1:
+                pygame.draw.lines(screen, (180, 170, 125), False, self.trail + [self.position], 2)
             color = self.config.color if self.config else settings.PROJECTILE_COLOR
             pygame.draw.circle(
                 screen,

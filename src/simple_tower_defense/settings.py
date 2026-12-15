@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Final
 
 TITLE: Final[str] = "Simple Tower Defense"
-VERSION: Final[str] = "0.5.0"
+VERSION: Final[str] = "0.6.0"
 SCREEN_WIDTH: Final[int] = 1280
 SCREEN_HEIGHT: Final[int] = 720
 FPS: Final[int] = 60
