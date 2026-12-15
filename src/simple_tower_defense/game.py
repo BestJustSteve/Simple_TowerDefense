@@ -5,7 +5,7 @@ import json
 import pygame
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import persistence
+from simple_tower_defense.core import difficulty, persistence
 from simple_tower_defense.core.game_map import GameMap
 from simple_tower_defense.core.tower_config import load_tower_configs
 from simple_tower_defense.core.wave_config import load_waves
@@ -37,14 +37,14 @@ class Game:
         self.save_message = ""
         persistence.load_preferences(self, self.store.read("preferences"))
 
-    def reset_level(self, map_path):
+    def reset_level(self, map_path, mode="Normal"):
+        self.difficulty = mode
         self.current_map = map_path
         self.speed = 1
         self.game_over = self.victory = False
         self.screen_state = Screen.PLAYING
         self.game_map = GameMap(map_path)
-        self.gold = self.game_map.starting_gold
-        self.lives = self.game_map.starting_lives
+        self.gold, self.lives = difficulty.resources(self.game_map, mode)
         self.wave = 1
         self.kills = 0
         self.enemies = []
@@ -52,7 +52,10 @@ class Game:
         self.effects = Effects()
         self.tower_configs = load_tower_configs(settings.TOWERS_CONFIG)
         self.enemy_types = json.loads(settings.ENEMIES_CONFIG.read_text(encoding="utf-8"))
-        self.waves = load_waves(settings.WAVES_CONFIG, self.enemy_types)
+        self.enemy_types = difficulty.scale_enemies(self.enemy_types, mode)
+        self.waves = load_waves(difficulty.wave_path(map_path), self.enemy_types)
+        interval = difficulty.PROFILES[mode][4]
+        self.waves = [type(w)(w.interval * interval, w.enemies) for w in self.waves]
         self.placement = TowerPlacement(self.game_map)
         self.selected_config = self.selected_tower = None
         self.spawner = EnemySpawner(self.game_map.get_waypoints())
@@ -83,8 +86,8 @@ class Game:
         self.save_message = "No valid checkpoint available."
         return False
 
-    def new_run(self, path):
-        self.reset_level(path)
+    def new_run(self, path, mode="Normal"):
+        self.reset_level(path, mode)
         self.save_checkpoint()
 
     def save_preferences(self):
@@ -199,6 +202,8 @@ class Game:
                 self.upgrade_selected()
             elif event.key == pygame.K_s:
                 self.sell_selected()
+            elif event.key == pygame.K_t and self.selected_tower is not None:
+                self.selected_tower.cycle_targeting()
             elif pygame.K_1 <= event.key <= pygame.K_5 and not (self.game_over or self.victory):
                 keys = list(self.tower_configs)
                 index = event.key - pygame.K_1
@@ -267,6 +272,7 @@ class Game:
             self.clear_selection()
         elif self.wave_active and not self.spawner.is_active and not self.enemies:
             self.wave_active = False
+            self.gold += difficulty.PROFILES[self.difficulty][5]
             if self.wave == len(self.waves):
                 self.victory = True
                 self.clear_selection()
@@ -368,8 +374,9 @@ class Game:
             (x, 579),
             small=True,
         )
-        self.draw_text("Right click / C: Cancel", (x, 604), small=True)
-        self.draw_text("Space: Start wave", (x, 629), small=True)
+        mode = tower.targeting if tower else "Select tower"
+        self.draw_text(f"T: {mode}", (x, 604), small=True)
+        self.draw_text(f"{self.difficulty} | Space: Wave", (x, 629), small=True)
         label = (
             "Victory"
             if self.victory

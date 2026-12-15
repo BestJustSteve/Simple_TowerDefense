@@ -6,6 +6,8 @@ import tempfile
 from pathlib import Path
 
 from simple_tower_defense import settings
+from simple_tower_defense.core import difficulty
+from simple_tower_defense.entities.tower import TARGETING
 
 
 def save_directory():
@@ -65,12 +67,18 @@ def capture(game):
         raise ValueError("Save between waves only.")
     return {
         "map": game.current_map.name,
+        "difficulty": game.difficulty,
         "gold": game.gold,
         "lives": game.lives,
         "wave": game.wave,
         "kills": game.kills,
         "towers": [
-            {"type": t.config.id, "tile": list(t.grid_position), "level": t.level}
+            {
+                "type": t.config.id,
+                "tile": list(t.grid_position),
+                "level": t.level,
+                "targeting": t.targeting,
+            }
             for t in game.placement.towers.values()
         ],
     }
@@ -83,17 +91,21 @@ def integer(value, low, high):
 def restore(game, data):
     """Validate a checkpoint before replacing any live game state."""
     from simple_tower_defense.core.game_map import GameMap
+    from simple_tower_defense.core.wave_config import load_waves
     from simple_tower_defense.systems.placement import TowerPlacement
 
     try:
-        if data["map"] not in ("level_01.json", "level_02.json"):
+        mode = data.get("difficulty", "Normal")
+        if data["map"] not in difficulty.LEVELS or mode not in difficulty.PROFILES:
             return False
         path = settings.MAPS_DIRECTORY / data["map"]
         board = GameMap(path)
         if not (
             integer(data["gold"], 0, 10**9)
-            and integer(data["lives"], 1, board.starting_lives)
-            and integer(data["wave"], 1, len(game.waves))
+            and integer(data["lives"], 1, difficulty.resources(board, mode)[1])
+            and integer(
+                data["wave"], 1, len(load_waves(difficulty.wave_path(path), game.enemy_types))
+            )
             and integer(data["kills"], 0, 10**9)
             and isinstance(data["towers"], list)
         ):
@@ -113,11 +125,15 @@ def restore(game, data):
             tower = placement.place(tuple(tile), config, config.cost)
             if tower is None:
                 return False
+            targeting = entry.get("targeting", "First")
+            if targeting not in TARGETING:
+                return False
+            tower.targeting = targeting
             while tower.level < entry["level"]:
                 tower.upgrade(tower.upgrade_cost)
     except (KeyError, TypeError, ValueError, OSError):
         return False
-    game.reset_level(path)
+    game.reset_level(path, mode)
     game.placement = placement
     game.gold = data["gold"]
     game.lives = data["lives"]
@@ -156,6 +172,8 @@ def record_result(store, game):
     if not isinstance(levels, dict):
         levels = {}
     key = game.current_map.name
+    if game.difficulty != "Normal":
+        key += f":{game.difficulty}"
     previous = levels.get(key)
     if not isinstance(previous, dict):
         previous = {}

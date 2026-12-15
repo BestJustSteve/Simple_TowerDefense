@@ -1,0 +1,52 @@
+{
+  "id": "level_03",
+  "name": "Serpentine",
+  "description": "A new strategic battlefield.",
+  "columns": 26,
+  "rows": 16,
+  "tile_size": 40,
+  "starting_gold": 250,
+  "starting_lives": 20,
+  "path": [
+    [
+      0,
+      2
+    ],
+    [
+      4,
+      2
+    ],
+    [
+      4,
+      13
+    ],
+    [
+      10,
+      13
+    ],
+    [
+      10,
+      2
+    ],
+    [
+      16,
+      2
+    ],
+    [
+      16,
+      13
+    ],
+    [
+      22,
+      13
+    ],
+    [
+      22,
+      6
+    ],
+    [
+      25,
+      6
+    ]
+  ]
+}

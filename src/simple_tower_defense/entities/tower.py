@@ -8,6 +8,8 @@ from simple_tower_defense import settings
 from simple_tower_defense.entities.projectile import Projectile
 from simple_tower_defense.ui.sprites import draw_tower_sprite
 
+TARGETING = ("First", "Last", "Closest", "Strongest", "Weakest")
+
 
 class Tower:
     def __init__(self, grid_position, position, config):
@@ -15,6 +17,7 @@ class Tower:
         self.position = pygame.Vector2(position)
         self.config = config
         self.level = 1
+        self.targeting = "First"
         self.invested = config.cost
         self.cooldown_remaining = 0.0
         self.target = None
@@ -63,11 +66,25 @@ class Tower:
         )
 
     def acquire_target(self, enemies):
-        return max(
-            (e for e in enemies if e.is_alive and not e.reached_exit and self.is_in_range(e)),
-            key=self.target_priority,
-            default=None,
-        )
+        candidates = [
+            e for e in enemies if e.is_alive and not e.reached_exit and self.is_in_range(e)
+        ]
+        if self.targeting == "Last":
+            return min(candidates, key=self.target_priority, default=None)
+        if self.targeting == "Closest":
+            return min(
+                candidates,
+                key=lambda e: self.position.distance_squared_to(e.position),
+                default=None,
+            )
+        if self.targeting == "Strongest":
+            return max(candidates, key=lambda e: e.health, default=None)
+        if self.targeting == "Weakest":
+            return min(candidates, key=lambda e: e.health, default=None)
+        return max(candidates, key=self.target_priority, default=None)
+
+    def cycle_targeting(self):
+        self.targeting = TARGETING[(TARGETING.index(self.targeting) + 1) % len(TARGETING)]
 
     def update(self, delta_time, enemies):
         self.cooldown_remaining = max(0.0, self.cooldown_remaining - max(0.0, delta_time))

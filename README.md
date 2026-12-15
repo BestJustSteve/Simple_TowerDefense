@@ -3,14 +3,14 @@
 [![Continuous Integration](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![Pygame](https://img.shields.io/badge/Pygame-2.6.1-green)
-![Version](https://img.shields.io/badge/Version-0.8.0-orange)
+![Version](https://img.shields.io/badge/Version-0.9.0-orange)
 
 A modular 2D tower defense strategy game built with Python and Pygame. Defend a battlefield, purchase and upgrade towers, and survive ten waves of enemies. The project emphasizes configuration-driven mechanics, object-oriented design, and automated testing.
 
 ## Development Status
 
-- Version: 0.8.0
-- Phase: 6.4 — Save and Load
+- Version: 0.9.0
+- Phase: 6.5 — Difficulty and Levels
 - Status: Playable prototype; balance and presentation are still under development.
 
 ## Features
@@ -19,7 +19,7 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 - Five tower types with configurable costs, damage, range, cooldowns and special effects.
 - Five enemy types with configurable health, movement, rewards, armor and healing.
 - Mouse-based purchasing, placement validation and range previews.
-- Automatic targeting of the leading enemy in range and homing projectiles.
+- Five selectable targeting priorities and homing projectiles.
 - Splash damage, slowing, chain damage and long-range attacks.
 - Three tower levels, upgrade costs and partial refunds when selling.
 - Gold rewards, player lives and ten configurable waves.
@@ -27,7 +27,7 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 - GitHub Actions, Ruff, Pytest, coverage reporting and Dependabot.
 
 - Main menu, level selection, pause/resume, restart and result menus.
-- Two battlefields, 1×/2×/3× simulation speed and an FPS display setting.
+- Four battlefields, 1×/2×/3× simulation speed and an FPS display setting.
 
 - Original pixel-art terrain, five tower bases and rotating turrets, and five enemy sprites.
 - Cached PNG loading and geometric fallback when artwork is unavailable.
@@ -70,7 +70,7 @@ python main.py
 
 ## How to Play
 
-Choose Play on the main menu and select The First Stand or Crossroads. Start with 250 gold and 20 lives. Select a tower in the sidebar, then click an available grass tile. Green outlines indicate valid placements; red outlines indicate invalid placements or insufficient gold. Right-click to leave construction mode. Select an existing tower to inspect, upgrade or sell it. Start each wave using Space or the Start Wave button. Enemies that escape cost one life; defeated enemies award gold. Complete all ten waves with at least one life remaining to win.
+Choose New Game, select a battlefield, then choose a difficulty. Normal starts with 250 gold and 20 lives. Select a tower in the sidebar, then click an available grass tile. Green outlines indicate valid placements; red outlines indicate invalid placements or insufficient gold. Right-click to leave construction mode. Select an existing tower to inspect, upgrade or sell it. Start each wave using Space or the Start Wave button. Enemies that escape cost one life; defeated enemies award gold. Complete all ten waves with at least one life remaining to win.
 
 ## Controls
 
@@ -81,6 +81,7 @@ Choose Play on the main menu and select The First Stand or Crossroads. Start wit
 | Right mouse / C | Clear selection |
 | U | Upgrade selected tower |
 | S | Sell selected tower |
+| T | Cycle selected tower targeting priority |
 | Space | Start wave |
 | P / Escape | Pause or resume; return from menus |
 | F | Cycle simulation speed (1x, 2x, 3x) |
@@ -92,7 +93,7 @@ New Game opens level selection; Continue restores the last checkpoint. Pause fre
 
 ## Saves and Progression
 
-New Game opens the level selection menu. Choosing a battlefield or confirming a restart replaces the single checkpoint. The game automatically saves at the beginning of a new run and after each non-final completed wave. Pause and choose Save Checkpoint between waves to preserve recent construction, upgrades and sales. Continue restores the map, gold, lives, next wave, kill count and tower types, locations and levels. Simulation speed resets to 1x. Active waves cannot be saved; exiting during combat resumes from the previous checkpoint. Completed or failed runs clear the checkpoint and update per-level records. Completed levels are marked in level selection.
+New Game opens the level selection menu. Choosing a battlefield and difficulty or confirming a restart replaces the single checkpoint. The game automatically saves at the beginning of a new run and after each non-final completed wave. Pause and choose Save Checkpoint between waves to preserve recent construction, upgrades and sales. Continue restores the map, gold, lives, next wave, kill count and tower types, locations, levels and targeting priorities, plus difficulty. Simulation speed resets to 1x. Active waves cannot be saved; exiting during combat resumes from the previous checkpoint. Completed or failed runs clear the checkpoint and update per-level records. Normal-mode victories are marked in level selection. Records lists all four difficulties separately.
 
 Records track best completed wave count, kills and remaining gold on victory; these are independent bests, not a single combined score. Preferences store FPS visibility, master/music/effects volume and mute. Preferences save when changed in the settings menu and at normal exit.
 
@@ -109,7 +110,7 @@ On Windows, files live in `%LOCALAPPDATA%\SimpleTowerDefense`; on Linux, `$XDG_D
 | Starting gold | 250 |
 | Starting lives | 20 |
 | Waves per map | 10 |
-| Maps | 2 |
+| Maps | 4 |
 
 ## Towers
 
@@ -141,7 +142,22 @@ Damage rounds to the nearest integer, with halves rounded up. Selling returns 70
 | Healer | 180 | 85 | 25 | Heals nearby living allies, 15 HP/s |
 | Boss | 1500 | 45 | 150 | 35% armor |
 
-## Wave Definitions
+## Difficulty and Targeting
+
+| Mode | Starting gold | Lives | Enemy HP | Enemy speed | Spawn interval | Wave bonus |
+|---|---:|---:|---:|---:|---:|---:|
+| Easy | 350 | 25 | 75% | 90% | 110% | 30 |
+| Normal | 250 | 20 | 100% | 100% | 100% | 20 |
+| Hard | 225 | 15 | 125% | 110% | 90% | 15 |
+| Expert | 200 | 10 | 150% | 120% | 80% | 10 |
+
+Bonuses are awarded once per successfully completed wave, including the final wave.
+Select a built tower and press T to cycle First, Last, Closest, Strongest and Weakest.
+Strongest and Weakest refer to current health. All modes exclude dead, escaped and out-of-range enemies.
+
+The First Stand and Crossroads use the original ten waves. Serpentine adds runners starting at wave 3; Citadel adds tanks starting at wave 3. Both retain the final boss. All maps are available immediately. Records are separated by map and difficulty; older records are treated as Normal. Older checkpoints default to Normal difficulty and First targeting. Settings and checkpoint format remain schema 1.
+
+## Wave Definitions (Original Maps)
 
 | Wave | Grunt | Runner | Tank | Healer | Boss |
 |---|---:|---:|---:|---:|---:|
@@ -169,12 +185,17 @@ Simple_TowerDefense/
 ├── data/
 │   ├── maps/
 │   │   ├── level_01.json
-│   │   └── level_02.json
+│   │   ├── level_02.json
+│   │   ├── level_03.json
+│   │   └── level_04.json
 │   ├── enemies.json
 │   ├── towers.json
-│   └── waves.json
+│   ├── waves.json
+│   ├── waves_level_03.json
+│   └── waves_level_04.json
 ├── src/simple_tower_defense/
 │   ├── core/
+│   │   ├── difficulty.py
 │   │   ├── persistence.py
 │   │   ├── game_map.py
 │   │   ├── tower_config.py
@@ -199,7 +220,8 @@ Simple_TowerDefense/
 │   ├── test_effects.py
 │   ├── test_audio.py
 │   ├── conftest.py
-│   └── test_persistence.py (plus existing test modules)
+│   ├── test_persistence.py
+│   └── test_difficulty.py (plus existing test modules)
 ├── .gitignore
 ├── main.py
 ├── pyproject.toml
@@ -209,10 +231,11 @@ Simple_TowerDefense/
 
 ## Configuration
 
-- `data/maps/level_01.json` and `level_02.json`: battlefields and starting resources.
+- `data/maps/level_01.json` through `level_04.json`: battlefields and starting resources.
 - `data/towers.json`: tower statistics and special effects.
 - `data/enemies.json`: enemy archetypes.
-- `data/waves.json`: wave composition and spawn intervals.
+- `data/waves.json` and `data/waves_level_*.json`: wave composition and spawn intervals.
+- `core/difficulty.py`: difficulty multipliers and wave bonuses.
 
 ## Artwork
 
@@ -240,7 +263,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Expected total: 80 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Expected total: 90 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -262,11 +285,12 @@ Create a feature branch from main, implement changes and tests, validate locally
 - Phase 6.2: Animation and combat effects.
 - Phase 6.3: Original audio and volume controls.
 - Phase 6.4: Checkpoints, persistent preferences and level records.
-- Phase 6.5–6.6 (planned): Balance, packaging and release.
+- Phase 6.5: Difficulty profiles, additional levels, targeting and records screen.
+- Phase 6.6 (planned): Packaging and release.
 
 ## Known Limitations
 
-- Two playable maps share the same wave configuration.
+- The original two maps share a wave configuration; the new maps have their own.
 - Saves are single-slot wave-boundary checkpoints, not mid-wave snapshots.
 - Starting a new level or restarting replaces the previous checkpoint.
 - Menus use mouse navigation with Escape for back/resume.
@@ -274,11 +298,22 @@ Create a feature branch from main, implement changes and tests, validate locally
 - Walking motion uses sprite bobbing rather than individual frame artwork.
 - Configuration files depend on the source repository layout.
 - Targeting assumes a shared enemy path.
-- Tower effect visuals and targeting modes remain limited.
+- Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
 
+### 0.9.0
+
+- Added four difficulty profiles, two maps, map-specific waves and wave bonuses.
+- Added five targeting priorities, a records screen and difficulty-aware checkpoints.
+- Added ten automated test cases.
+
 ### 0.8.0
+
+- Added wave-boundary checkpoints, persistent preferences and level records.
+- Added atomic JSON storage and nine persistence tests.
+
+### 0.7.0
 
 - Added original synthesized menu and battle music, result jingles and combat sounds.
 - Added master, music, effects and mute settings.
