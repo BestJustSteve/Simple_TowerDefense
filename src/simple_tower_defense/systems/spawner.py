@@ -1,55 +1,45 @@
-"""Enemy spawning system."""
+"""Spawn legacy groups or configured waves."""
+
+from collections import deque
 
 from simple_tower_defense import settings
 from simple_tower_defense.entities.enemy import Enemy
 
 
 class EnemySpawner:
-    """Controls the timing and creation of enemies."""
-
-    def __init__(
-        self,
-        waypoints: list[tuple[float, float]],
-        spawn_interval: float = settings.ENEMY_SPAWN_INTERVAL,
-    ) -> None:
+    def __init__(self, waypoints, spawn_interval=settings.ENEMY_SPAWN_INTERVAL):
         if spawn_interval <= 0:
             raise ValueError("Spawn interval must be positive.")
-
         self.waypoints = waypoints
         self.spawn_interval = spawn_interval
         self.spawn_timer = 0.0
-        self.remaining_enemies = 0
+        self.queue = deque()
 
     @property
-    def is_active(self) -> bool:
-        """Return whether enemies are waiting to spawn."""
+    def remaining_enemies(self):
+        return len(self.queue)
 
-        return self.remaining_enemies > 0
+    @property
+    def is_active(self):
+        return bool(self.queue)
 
-    def start(self, enemy_count: int) -> None:
-        """Begin spawning a group of enemies."""
+    def start(self, enemy_count):
+        if not self.is_active and enemy_count > 0:
+            self.queue.extend({} for _ in range(enemy_count))
+            self.spawn_timer = self.spawn_interval
 
-        if self.is_active or enemy_count <= 0:
-            return
-
-        self.remaining_enemies = enemy_count
-        self.spawn_timer = self.spawn_interval
-
-    def update(self, delta_time: float) -> list[Enemy]:
-        """Create enemies when their spawn interval elapses."""
-
-        spawned_enemies: list[Enemy] = []
-
+    def start_wave(self, wave, enemy_types):
         if not self.is_active:
-            return spawned_enemies
+            self.spawn_interval = wave.interval
+            self.queue.extend(enemy_types[kind] for kind in wave.enemies)
+            self.spawn_timer = self.spawn_interval
 
+    def update(self, delta_time):
+        spawned = []
+        if not self.is_active:
+            return spawned
         self.spawn_timer += max(0.0, delta_time)
-
-        while self.spawn_timer >= self.spawn_interval and self.remaining_enemies > 0:
+        while self.is_active and self.spawn_timer >= self.spawn_interval:
             self.spawn_timer -= self.spawn_interval
-
-            spawned_enemies.append(Enemy(self.waypoints))
-
-            self.remaining_enemies -= 1
-
-        return spawned_enemies
+            spawned.append(Enemy(self.waypoints, **self.queue.popleft()))
+        return spawned

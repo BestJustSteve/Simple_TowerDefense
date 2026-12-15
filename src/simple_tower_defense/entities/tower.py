@@ -1,180 +1,111 @@
-"""Tower targeting, firing, and rendering."""
+"""Tower targeting, upgrade economy and rendering."""
+
+import math
 
 import pygame
 
 from simple_tower_defense import settings
-from simple_tower_defense.core.tower_config import TowerConfig
-from simple_tower_defense.entities.enemy import Enemy
 from simple_tower_defense.entities.projectile import Projectile
 
 
 class Tower:
-    """Represents a defensive tower placed on the map."""
-
-    def __init__(
-        self,
-        grid_position: tuple[int, int],
-        position: tuple[float, float],
-        config: TowerConfig,
-    ) -> None:
+    def __init__(self, grid_position, position, config):
         self.grid_position = grid_position
         self.position = pygame.Vector2(position)
         self.config = config
-
+        self.level = 1
+        self.invested = config.cost
         self.cooldown_remaining = 0.0
-        self.target: Enemy | None = None
+        self.target = None
         self.direction = pygame.Vector2(0, -1)
 
-    def is_in_range(self, enemy: Enemy) -> bool:
-        """Determine whether an enemy is within attack range."""
+    @property
+    def damage(self):
+        return math.floor(self.config.damage * (1, 1.5, 2)[self.level - 1] + 0.5)
 
-        return self.position.distance_squared_to(enemy.position) <= self.config.range**2
+    @property
+    def range(self):
+        return self.config.range * (1, 1.1, 1.2)[self.level - 1]
 
-    @staticmethod
-    def target_priority(enemy: Enemy) -> tuple[int, float]:
-        """Prioritize enemies furthest along the shared path."""
+    @property
+    def cooldown(self):
+        return self.config.cooldown * (1, 0.9, 0.8)[self.level - 1]
 
-        target = enemy.waypoints[enemy.waypoint_index]
-        distance_remaining = enemy.position.distance_to(target)
-
+    @property
+    def upgrade_cost(self):
         return (
-            enemy.waypoint_index,
-            -distance_remaining,
+            math.ceil(self.config.cost * 0.75)
+            if self.level == 1
+            else (self.config.cost if self.level == 2 else None)
         )
 
-    def acquire_target(
-        self,
-        enemies: list[Enemy],
-    ) -> Enemy | None:
-        """Select the leading valid enemy within range."""
+    @property
+    def sell_value(self):
+        return self.invested * 70 // 100
 
-        candidates = [
-            enemy
-            for enemy in enemies
-            if enemy.is_alive and not enemy.reached_exit and self.is_in_range(enemy)
-        ]
+    def upgrade(self, available_gold):
+        cost = self.upgrade_cost
+        if cost is None or available_gold < cost:
+            return 0
+        self.invested += cost
+        self.level += 1
+        return cost
 
+    def is_in_range(self, enemy):
+        return self.position.distance_squared_to(enemy.position) <= self.range**2
+
+    @staticmethod
+    def target_priority(enemy):
+        return (
+            enemy.waypoint_index,
+            -enemy.position.distance_to(enemy.waypoints[enemy.waypoint_index]),
+        )
+
+    def acquire_target(self, enemies):
         return max(
-            candidates,
+            (e for e in enemies if e.is_alive and not e.reached_exit and self.is_in_range(e)),
             key=self.target_priority,
             default=None,
         )
 
-    def update(
-        self,
-        delta_time: float,
-        enemies: list[Enemy],
-    ) -> Projectile | None:
-        """Update the tower and fire when ready."""
-
-        self.cooldown_remaining = max(
-            0.0,
-            self.cooldown_remaining - max(0.0, delta_time),
-        )
-
+    def update(self, delta_time, enemies):
+        self.cooldown_remaining = max(0.0, self.cooldown_remaining - max(0.0, delta_time))
         self.target = self.acquire_target(enemies)
-
         if self.target is None:
             return None
-
         direction = self.target.position - self.position
-
-        if direction.length_squared() > 0:
+        if direction.length_squared():
             self.direction = direction.normalize()
-
         if self.cooldown_remaining > 0:
             return None
-
-        self.cooldown_remaining = self.config.cooldown
-
+        self.cooldown_remaining = self.cooldown
         return Projectile(
-            position=self.position,
-            target=self.target,
-            damage=self.config.damage,
-            speed=self.config.projectile_speed,
+            self.position, self.target, self.damage, self.config.projectile_speed, self.config
         )
 
-    def draw_range(self, screen: pygame.Surface) -> None:
-        """Render the tower's attack range."""
-
-        radius = int(self.config.range)
-        diameter = radius * 2 + 2
-
-        overlay = pygame.Surface(
-            (diameter, diameter),
-            pygame.SRCALPHA,
-        )
-
-        center = (radius + 1, radius + 1)
-
+    def draw_range(self, screen):
+        radius = int(self.range)
+        overlay = pygame.Surface((2 * radius + 2, 2 * radius + 2), pygame.SRCALPHA)
         pygame.draw.circle(
             overlay,
             (*settings.TOWER_RANGE_COLOR, settings.TOWER_RANGE_ALPHA),
-            center,
+            (radius + 1, radius + 1),
             radius,
         )
-
         pygame.draw.circle(
-            overlay,
-            (*settings.TOWER_RANGE_COLOR, 160),
-            center,
-            radius,
-            1,
+            overlay, (*settings.TOWER_RANGE_COLOR, 160), (radius + 1, radius + 1), radius, 1
         )
+        screen.blit(overlay, (int(self.position.x) - radius - 1, int(self.position.y) - radius - 1))
 
-        screen.blit(
-            overlay,
-            (
-                int(self.position.x) - radius - 1,
-                int(self.position.y) - radius - 1,
-            ),
-        )
-
-    def draw(self, screen: pygame.Surface) -> None:
-        """Render the tower body and rotating barrel."""
-
-        center = (
-            int(self.position.x),
-            int(self.position.y),
-        )
-
-        rect = pygame.Rect(
-            0,
-            0,
-            settings.TOWER_SIZE,
-            settings.TOWER_SIZE,
-        )
-
+    def draw(self, screen):
+        center = (int(self.position.x), int(self.position.y))
+        rect = pygame.Rect(0, 0, settings.TOWER_SIZE, settings.TOWER_SIZE)
         rect.center = center
-
-        pygame.draw.rect(
-            screen,
-            self.config.color,
-            rect,
-            border_radius=5,
-        )
-
-        pygame.draw.rect(
-            screen,
-            settings.TOWER_BORDER_COLOR,
-            rect,
-            width=2,
-            border_radius=5,
-        )
-
-        barrel_end = self.position + self.direction * 20
-
-        pygame.draw.line(
-            screen,
-            settings.TOWER_BARREL_COLOR,
-            center,
-            (int(barrel_end.x), int(barrel_end.y)),
-            width=6,
-        )
-
-        pygame.draw.circle(
-            screen,
-            settings.TOWER_BORDER_COLOR,
-            center,
-            6,
-        )
+        pygame.draw.rect(screen, self.config.color, rect, border_radius=5)
+        pygame.draw.rect(screen, settings.TOWER_BORDER_COLOR, rect, 2, border_radius=5)
+        end = self.position + self.direction * 20
+        pygame.draw.line(screen, settings.TOWER_BARREL_COLOR, center, (int(end.x), int(end.y)), 6)
+        for i in range(self.level):
+            pygame.draw.circle(
+                screen, settings.GOLD_COLOR, (center[0] - 8 + i * 8, center[1] + 9), 2
+            )

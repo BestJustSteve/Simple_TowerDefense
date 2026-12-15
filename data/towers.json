@@ -1,13 +1,77 @@
-
 {
     "arrow": {
         "name": "Arrow Tower",
-        "description": "A reliable single-target defensive tower.",
+        "description": "Defensive arrow tower.",
         "cost": 50,
         "damage": 25,
-        "range": 120.0,
+        "range": 120,
         "cooldown": 0.8,
-        "projectile_speed": 350.0,
-        "color": [85, 125, 175]
+        "projectile_speed": 350,
+        "color": [
+            85,
+            125,
+            175
+        ]
+    },
+    "cannon": {
+        "name": "Cannon Tower",
+        "description": "Defensive cannon tower.",
+        "cost": 100,
+        "damage": 45,
+        "range": 140,
+        "cooldown": 1.8,
+        "projectile_speed": 280,
+        "color": [
+            154,
+            139,
+            117
+        ],
+        "splash_radius": 65
+    },
+    "frost": {
+        "name": "Frost Tower",
+        "description": "Defensive frost tower.",
+        "cost": 150,
+        "damage": 15,
+        "range": 130,
+        "cooldown": 1,
+        "projectile_speed": 350,
+        "color": [
+            138,
+            203,
+            220
+        ],
+        "slow_factor": 0.55,
+        "slow_duration": 2
+    },
+    "lightning": {
+        "name": "Lightning Tower",
+        "description": "Defensive lightning tower.",
+        "cost": 200,
+        "damage": 35,
+        "range": 150,
+        "cooldown": 1.2,
+        "projectile_speed": 500,
+        "color": [
+            170,
+            140,
+            217
+        ],
+        "chain_targets": 3,
+        "chain_range": 90
+    },
+    "sniper": {
+        "name": "Sniper Tower",
+        "description": "Defensive sniper tower.",
+        "cost": 250,
+        "damage": 100,
+        "range": 300,
+        "cooldown": 2.5,
+        "projectile_speed": 700,
+        "color": [
+            120,
+            145,
+            108
+        ]
     }
 }
