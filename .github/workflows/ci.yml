@@ -1,0 +1,79 @@
+
+name: Continuous Integration
+
+on:
+  push:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Python ${{ matrix.python-version }} - ${{ matrix.os }}
+
+    runs-on: ${{ matrix.os }}
+
+    timeout-minutes: 10
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        os:
+          - windows-latest
+          - ubuntu-latest
+
+        python-version:
+          - "3.12"
+
+    env:
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
+      PYGAME_HIDE_SUPPORT_PROMPT: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            requirements.txt
+
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
+
+      - name: Install project dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: Validate dependencies
+        run: python -m pip check
+
+      - name: Run Ruff linting
+        run: python -m ruff check . --output-format=github
+
+      - name: Check code formatting
+        run: python -m ruff format . --check
+
+      - name: Run automated unit tests
+        run: >
+          python -m pytest -v
+          --cov
+          --cov-report=term-missing
+          --cov-report=xml
+          --junitxml=test-results.xml
+
+      - name: Verify package imports
+        run: python -c "from simple_tower_defense.game import Game; print('Package import successful')"

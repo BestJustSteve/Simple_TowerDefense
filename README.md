@@ -1,13 +1,20 @@
 
 # Simple Tower Defense
 
+![Continuous Integration](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml/badge.svg?branch=main)
+![Python](https://img.shields.io/badge/Python-3.12-blue)
+![Pygame](https://img.shields.io/badge/Pygame-2.6.1-green)
+![Tests](https://img.shields.io/badge/Tests-25-blue)
+![Version](https://img.shields.io/badge/Version-0.1.0-orange)
+![Status](https://img.shields.io/badge/Status-Active_Development-brightgreen)
+
 A modular, 2D tower defense strategy game built with Python and Pygame. The project emphasizes object-oriented programming, maintainable architecture, configurable game mechanics, and automated unit testing.
 
 ## Development Status
 
 - Version: 0.1.0
 - Status: Active Development
-- Current Phase: Phase 2 - Map Design and Enemy Movement
+- Current Phase: Phase 2.5 - Continuous Integration
 
 ## Features
 
@@ -64,8 +71,13 @@ A modular, 2D tower defense strategy game built with Python and Pygame. The proj
 - Python type hints
 - Modular architecture
 - Automated unit testing with Pytest
+- Code coverage reporting with Pytest-Cov
 - Code formatting and linting with Ruff
 - Isolated Python virtual environment
+- GitHub Actions continuous integration
+- Automated Windows and Linux validation
+- Automated dependency monitoring with Dependabot
+- Feature branch and pull request development workflow
 
 ## Technologies
 
@@ -79,6 +91,9 @@ A modular, 2D tower defense strategy game built with Python and Pygame. The proj
 | Git | Version control |
 | GitHub | Source code hosting |
 | Visual Studio Code | Development environment |
+| Pytest-Cov | Automated code coverage analysis |
+| GitHub Actions | Continuous integration and automated validation |
+| Dependabot | Automated dependency update management |
 
 ## Project Structure
 
