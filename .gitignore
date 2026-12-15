@@ -35,3 +35,8 @@ Thumbs.db
 saves/
 logs/
 *.log
+
+# Automated test reports
+test-results.xml
+coverage.xml
+.coverage.*
