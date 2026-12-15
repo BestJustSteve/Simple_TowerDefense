@@ -3,14 +3,14 @@
 [![Continuous Integration](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![Pygame](https://img.shields.io/badge/Pygame-2.6.1-green)
-![Version](https://img.shields.io/badge/Version-0.4.0-orange)
+![Version](https://img.shields.io/badge/Version-0.5.0-orange)
 
 A modular 2D tower defense strategy game built with Python and Pygame. Defend a battlefield, purchase and upgrade towers, and survive ten waves of enemies. The project emphasizes configuration-driven mechanics, object-oriented design, and automated testing.
 
 ## Development Status
 
-- Version: 0.4.0
-- Phase: 5 — User Interface
+- Version: 0.5.0
+- Phase: 6.1 — Terrain and Sprites
 - Status: Playable prototype; balance and presentation are still under development.
 
 ## Features
@@ -28,6 +28,9 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 
 - Main menu, level selection, pause/resume, restart and result menus.
 - Two battlefields, 1×/2×/3× simulation speed and an FPS display setting.
+
+- Original pixel-art terrain, five tower bases and rotating turrets, and five enemy sprites.
+- Cached PNG loading and geometric fallback when artwork is unavailable.
 
 ## Installation
 
@@ -147,7 +150,7 @@ Simple_TowerDefense/
 ├── .github/
 │   ├── workflows/ci.yml
 │   └── dependabot.yml
-├── assets/
+├── assets/images/  # Terrain, tower and enemy PNGs
 ├── data/
 │   ├── maps/
 │   │   ├── level_01.json
@@ -168,11 +171,13 @@ Simple_TowerDefense/
 │   │   ├── placement.py
 │   │   └── spawner.py
 │   ├── ui/
-│   │   └── menu.py
+│   │   ├── menu.py
+│   │   └── sprites.py
 │   ├── game.py
 │   └── settings.py
 ├── tests/
-│   └── test_ui.py (plus existing test modules)
+│   ├── test_ui.py
+│   └── test_sprites.py (plus existing test modules)
 ├── .gitignore
 ├── main.py
 ├── pyproject.toml
@@ -187,6 +192,10 @@ Simple_TowerDefense/
 - `data/enemies.json`: enemy archetypes.
 - `data/waves.json`: wave composition and spawn intervals.
 
+## Artwork
+
+Original programmatically drawn PNG artwork is stored in `assets/images/`. Terrain uses four grass and four path variants; spawn and exit tiles use distinct markers. Towers have rotating barrels, enemies face their next waypoint, and health bars and upgrade indicators remain visible. No external artwork downloads or additional runtime dependencies are required. Missing artwork falls back to basic graphics.
+
 ## Testing and Code Quality
 
 ```powershell
@@ -199,7 +208,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Expected total: 58 if all 50 previous tests are unchanged; use Pytest output as the authoritative count.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Expected total: 61 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -217,7 +226,8 @@ Create a feature branch from main, implement changes and tests, validate locally
 - Phase 3: Tower placement, targeting, projectile combat and economy.
 - Phase 4: Multiple towers and enemies, special effects, upgrades, selling and finite waves.
 - Phase 5: Main menu, pause/resume, speed controls, restart, settings and level selection.
-- Phase 6: Sprites, animation, audio, additional maps, saves, packaging and release.
+- Phase 6.1: Terrain textures and tower/enemy sprites.
+- Phase 6.2–6.6 (planned): Animation, audio, saves, balance, packaging and release.
 
 ## Known Limitations
 
@@ -225,12 +235,19 @@ Create a feature branch from main, implement changes and tests, validate locally
 - FPS settings are session-only; persistent settings and saved games are not implemented.
 - Menus use mouse navigation with Escape for back/resume.
 - Game balance has not been extensively playtested.
-- Basic geometric graphics; no audio or animation assets yet.
+- Static pixel-art sprites; no animation or audio yet.
 - Configuration files depend on the source repository layout.
 - Targeting assumes a shared enemy path.
 - Tower effect visuals and targeting modes remain limited.
 
 ## Changelog
+
+### 0.5.0
+
+- Added 25 original PNG assets for terrain, tower bases, barrels and enemies.
+- Added cached sprite loading, textured maps, rotating turrets and directional enemies.
+- Preserved combat rules and added geometric fallback rendering.
+- Added three sprite tests.
 
 ### 0.4.0
 

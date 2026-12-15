@@ -5,6 +5,7 @@ import math
 import pygame
 
 from simple_tower_defense import settings
+from simple_tower_defense.ui.sprites import draw_enemy_sprite
 
 
 class Enemy:
@@ -18,6 +19,7 @@ class Enemy:
         color=settings.ENEMY_COLOR,
         heal_rate=0.0,
         heal_range=0.0,
+        kind="grunt",
     ):
         if len(waypoints) < 2 or health <= 0 or speed <= 0 or not 0 <= armor < 1:
             raise ValueError("Invalid enemy configuration.")
@@ -27,6 +29,7 @@ class Enemy:
         self.health = self.max_health = health
         self.speed, self.reward, self.armor = speed, reward, armor
         self.color = color
+        self.kind = kind
         self.heal_rate, self.heal_range = heal_rate, heal_range
         self.reached_exit = False
         self.slow_factor = 1.0
@@ -85,7 +88,8 @@ class Enemy:
         if not self.is_alive or self.reached_exit:
             return
         x, y = int(self.position.x), int(self.position.y)
-        pygame.draw.circle(screen, self.color, (x, y), settings.ENEMY_RADIUS)
+        if not draw_enemy_sprite(screen, self):
+            pygame.draw.circle(screen, self.color, (x, y), settings.ENEMY_RADIUS)
         if self.slow_remaining:
             pygame.draw.circle(screen, (160, 230, 255), (x, y), settings.ENEMY_RADIUS + 2, 2)
         pygame.draw.rect(screen, settings.HEALTH_BACKGROUND_COLOR, (x - 15, y - 22, 30, 5))

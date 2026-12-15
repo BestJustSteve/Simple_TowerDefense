@@ -6,6 +6,7 @@ import pygame
 
 from simple_tower_defense import settings
 from simple_tower_defense.entities.projectile import Projectile
+from simple_tower_defense.ui.sprites import draw_tower_sprite
 
 
 class Tower:
@@ -99,6 +100,12 @@ class Tower:
 
     def draw(self, screen):
         center = (int(self.position.x), int(self.position.y))
+        if draw_tower_sprite(screen, self):
+            for i in range(self.level):
+                pygame.draw.circle(
+                    screen, settings.GOLD_COLOR, (center[0] - 8 + i * 8, center[1] + 9), 2
+                )
+            return
         rect = pygame.Rect(0, 0, settings.TOWER_SIZE, settings.TOWER_SIZE)
         rect.center = center
         pygame.draw.rect(screen, self.config.color, rect, border_radius=5)
