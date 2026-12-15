@@ -5,7 +5,7 @@ from typing import Final
 
 # Application
 TITLE: Final[str] = "Simple Tower Defense"
-VERSION: Final[str] = "0.1.0"
+VERSION: Final[str] = "0.2.0"
 
 # Display
 SCREEN_WIDTH: Final[int] = 1280
@@ -60,3 +60,27 @@ ENEMY_SPEED: Final[float] = 100.0
 ENEMY_RADIUS: Final[int] = 12
 ENEMY_REWARD: Final[int] = 10
 ENEMY_SPAWN_INTERVAL: Final[float] = 1.5
+
+# Tower configuration
+TOWERS_CONFIG: Final[Path] = DATA_DIRECTORY / "towers.json"
+
+# Tower rendering
+TOWER_SIZE: Final[int] = 30
+TOWER_BORDER_COLOR = (170, 195, 220)
+TOWER_BARREL_COLOR = (210, 220, 235)
+
+# Projectile rendering
+PROJECTILE_RADIUS: Final[int] = 4
+PROJECTILE_COLOR = (255, 220, 100)
+
+# Placement rendering
+VALID_PLACEMENT_COLOR = (85, 200, 100)
+INVALID_PLACEMENT_COLOR = (220, 75, 75)
+TOWER_RANGE_COLOR = (130, 180, 230)
+TOWER_RANGE_ALPHA: Final[int] = 35
+
+# User interface
+BUTTON_COLOR = (65, 105, 75)
+BUTTON_DISABLED_COLOR = (75, 75, 75)
+BUTTON_SELECTED_COLOR = (65, 95, 140)
+BUTTON_BORDER_COLOR = (110, 135, 165)

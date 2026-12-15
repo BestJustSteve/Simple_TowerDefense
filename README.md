@@ -1,20 +1,22 @@
 
 # Simple Tower Defense
 
-![Continuous Integration](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml/badge.svg?branch=main)
+
+[![Continuous Integration](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![Pygame](https://img.shields.io/badge/Pygame-2.6.1-green)
-![Tests](https://img.shields.io/badge/Tests-25-blue)
-![Version](https://img.shields.io/badge/Version-0.1.0-orange)
+![Tests](https://img.shields.io/badge/Tests-41-blue)
+![Version](https://img.shields.io/badge/Version-0.2.0-orange)
 ![Status](https://img.shields.io/badge/Status-Active_Development-brightgreen)
 
 A modular, 2D tower defense strategy game built with Python and Pygame. The project emphasizes object-oriented programming, maintainable architecture, configurable game mechanics, and automated unit testing.
 
 ## Development Status
 
-- Version: 0.1.0
+- Version: 0.2.0
 - Status: Active Development
-- Current Phase: Phase 2.5 - Continuous Integration
+- Current Phase: Phase 3 - Tower Mechanics and Combat
+- Playable Prototype: Available
 
 ## Features
 
@@ -65,6 +67,14 @@ A modular, 2D tower defense strategy game built with Python and Pygame. The proj
 - Enemy reward processing
 - Life reduction when enemies reach the exit
 - Game-over detection and display
+- Configurable starting gold and lives
+- Tower purchasing and gold deduction
+- Purchasing affordability validation
+- Gold rewards for defeating enemies
+- Protection against duplicate enemy rewards
+- Life reduction when enemies reach the exit
+- Game-over detection and display
+- Progressive wave difficulty
 
 ### Code Quality
 
@@ -78,6 +88,53 @@ A modular, 2D tower defense strategy game built with Python and Pygame. The proj
 - Automated Windows and Linux validation
 - Automated dependency monitoring with Dependabot
 - Feature branch and pull request development workflow
+
+### Tower System
+
+- JSON-based tower configurations
+- Immutable tower configuration objects
+- Configurable tower purchase costs
+- Configurable attack damage
+- Configurable attack range
+- Configurable attack cooldowns
+- Automatic enemy target acquisition
+- Path-progress-based targeting priority
+- Rotating tower barrels
+- Attack range visualization
+
+### Tower Placement
+
+- Mouse-based tower construction
+- Grid-based tower placement
+- Buildable tile validation
+- Occupied tile detection
+- Enemy path protection
+- Gold-based purchasing restrictions
+- Valid and invalid placement previews
+- Persistent construction mode
+- Tower selection and cancellation
+
+### Combat System
+
+- Projectile-based tower attacks
+- Homing projectile movement
+- Frame-rate-independent projectile movement
+- Projectile impact detection
+- Enemy health reduction
+- Attack cooldown management
+- Automatic projectile cleanup
+- Enemy death processing
+- Gold rewards for defeated enemies
+
+### User Interface
+
+- Interactive tower purchase buttons
+- Tower statistics display
+- Tower count indicator
+- Active projectile counter
+- Construction mode visualization
+- Keyboard shortcuts for tower selection
+- Existing tower range inspection
 
 ## Technologies
 

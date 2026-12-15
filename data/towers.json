@@ -1,0 +1,13 @@
+
+{
+    "arrow": {
+        "name": "Arrow Tower",
+        "description": "A reliable single-target defensive tower.",
+        "cost": 50,
+        "damage": 25,
+        "range": 120.0,
+        "cooldown": 0.8,
+        "projectile_speed": 350.0,
+        "color": [85, 125, 175]
+    }
+}
