@@ -45,7 +45,7 @@ def validate(data):
     if path[0][0] != 0 or path[-1][0] != COLUMNS - 1:
         raise ValueError("Spawn on left edge; exit on right edge.")
     visited = {tuple(path[0])}
-    for (x, y), (a, b) in zip(path, path[1:]):
+    for (x, y), (a, b) in zip(path, path[1:], strict=False):
         if (x == a) == (y == b):
             raise ValueError("Segments must be straight and nonzero.")
         dx = (a > x) - (a < x)
