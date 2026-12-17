@@ -1,18 +1,16 @@
-# Simple Tower Defense v1.4.0 — Custom Map Editor
+# Simple Tower Defense v1.5.0 — Achievements and Detailed Statistics
 
-Design your own battlefields with a graphical waypoint editor. Name maps, set starting resources, save and load designs, share JSON files, and play custom maps in Classic or Endless mode.
+- Seventeen persistent achievements across combat, construction, economy, survival, Campaign and custom maps.
+- New Statistics / Achievements dashboard, seven per-tower summaries, and paged custom-map records.
+- Lifetime counters aggregate completed runs; checkpointed counters preserve progress when continuing.
+- Unique run identifiers prevent duplicate aggregation of v1.5.0 checkpoints.
+- Existing records can qualify for Campaign and built-in Endless milestones; historical lifetime counts are not reconstructed.
+- Fifteen new regression cases and expanded Windows smoke testing.
 
-- Validated orthogonal routes on a 26 × 16 battlefield.
-- Local map library with immutable content-derived identifiers.
-- Import JSON maps and export saved files by copying them.
-- Custom checkpoints retain the exact saved map revision.
-- Existing built-in modes, Campaign unlocks and lightning fix remain unchanged.
-- Sixteen additional regression cases and extended packaged smoke testing.
+## Installation
 
-## Windows installation
+Extract the entire Windows x64 ZIP and run `SimpleTowerDefense.exe`. Keep `_internal` with it. Verify `SHA256SUMS.txt` and back up the local player data directory before upgrading.
 
-Extract the complete Windows x64 ZIP and run SimpleTowerDefense.exe. Keep _internal alongside the executable. Verify SHA256SUMS.txt. Back up the existing local save directory before upgrading.
+## Compatibility and limitations
 
-## Limitations
-
-Custom maps have one non-intersecting path and use existing wave rules. Campaign remains limited to built-in maps. Custom records are stored locally but not shown in the existing Records screen. The executable is unsigned. Publish only after local and CI validation.
+Existing Classic, Endless, Campaign and custom-map checkpoints retain their existing schema. Older checkpoints without counters start with fresh statistics. Lifetime totals include only completed runs; unfinished runs that are abandoned or restarted are excluded. Achievements do not grant combat bonuses. Statistics are local and separate from existing records. The executable remains unsigned. Publish only after source, Windows and CI validation.

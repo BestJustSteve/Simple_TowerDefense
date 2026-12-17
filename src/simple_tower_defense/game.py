@@ -5,7 +5,14 @@ import json
 import pygame
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import campaign, difficulty, endless, persistence
+from simple_tower_defense.core import (
+    campaign,
+    custom_maps,
+    difficulty,
+    endless,
+    persistence,
+    statistics,
+)
 from simple_tower_defense.core.game_map import GameMap
 from simple_tower_defense.core.tower_config import load_tower_configs
 from simple_tower_defense.core.wave_config import load_waves
@@ -17,6 +24,7 @@ from simple_tower_defense.ui.editor import Editor
 from simple_tower_defense.ui.effects import Effects
 from simple_tower_defense.ui.menu import Menu, Screen
 from simple_tower_defense.ui.sprites import draw_terrain
+from simple_tower_defense.ui.statistics_screen import StatisticsScreen
 
 
 class Game:
@@ -36,6 +44,7 @@ class Game:
         self.reset_level(settings.DEFAULT_MAP)
         self.store = persistence.Store()
         self.editor = Editor(self)
+        self.statistics_screen = StatisticsScreen(self)
         self.save_message = ""
         persistence.load_preferences(self, self.store.read("preferences"))
 
@@ -54,6 +63,7 @@ class Game:
         self.gold, self.lives = difficulty.resources(self.game_map, mode)
         self.wave = 1
         self.kills = 0
+        self.run_statistics = statistics.new_run()
         self.enemies = []
         self.projectiles = []
         self.effects = Effects()
@@ -147,6 +157,8 @@ class Game:
         if tower is None:
             return False
         self.gold -= tower.config.cost
+        statistics.add(self.run_statistics, "built", tower=tower.config.id)
+        statistics.add(self.run_statistics, "spent", tower.config.cost)
         self.audio.play("purchase")
         return True
 
@@ -156,11 +168,15 @@ class Game:
             self.gold -= self.selected_tower.upgrade(self.gold)
             if self.gold < before_gold:
                 self.audio.play("upgrade")
+                statistics.add(self.run_statistics, "upgraded", tower=self.selected_tower.config.id)
+                statistics.add(self.run_statistics, "spent", before_gold - self.gold)
 
     def sell_selected(self):
         if self.selected_tower is not None and not (self.game_over or self.victory):
             tower = self.selected_tower
             self.gold += tower.sell_value
+            statistics.add(self.run_statistics, "sold", tower=tower.config.id)
+            statistics.add(self.run_statistics, "earned", tower.sell_value)
             self.audio.play("sell")
             del self.placement.towers[tower.grid_position]
             self.clear_selection()
@@ -190,6 +206,8 @@ class Game:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
+            elif self.screen_state == Screen.STATISTICS:
+                self.statistics_screen.handle(event)
             elif self.screen_state == Screen.EDITOR:
                 self.editor.handle(event)
             elif self.screen_state != Screen.PLAYING:
@@ -260,6 +278,7 @@ class Game:
             projectile = tower.update(delta_time, self.enemies)
             if projectile is not None:
                 self.projectiles.append(projectile)
+                statistics.add(self.run_statistics, "shots", tower=tower.config.id)
                 self.audio.play(tower.config.id)
                 tower.recoil = 0.12
                 self.effects.add(
@@ -271,6 +290,9 @@ class Game:
             projectile.update(delta_time, self.enemies)
             if projectile.visual_hits:
                 self.effects.impact(projectile)
+                tower_id = projectile.config.id if projectile.config else None
+                damage = sum(max(0, hit[1]) for hit in projectile.visual_hits)
+                statistics.add(self.run_statistics, "damage", damage, tower_id)
                 if projectile.config and projectile.config.splash_radius > 0:
                     self.audio.play("explosion")
                 projectile.visual_hits.clear()
@@ -282,6 +304,8 @@ class Game:
             if not enemy.is_alive:
                 self.gold += enemy.reward
                 self.kills += 1
+                statistics.add(self.run_statistics, "kills")
+                statistics.add(self.run_statistics, "earned", enemy.reward)
                 self.audio.play("enemy_down")
                 self.effects.add("burst", enemy.position, enemy.color, 0.5, 30)
                 self.effects.add(
@@ -301,6 +325,8 @@ class Game:
         elif self.wave_active and not self.spawner.is_active and not self.enemies:
             self.wave_active = False
             self.gold += difficulty.PROFILES[self.difficulty][5]
+            statistics.add(self.run_statistics, "waves")
+            statistics.add(self.run_statistics, "earned", difficulty.PROFILES[self.difficulty][5])
             if self.game_mode != "Endless" and self.wave == len(self.waves):
                 self.victory = True
                 self.clear_selection()
@@ -325,8 +351,26 @@ class Game:
                     self.save_message = "Result recorded."
                 else:
                     self.save_message = "Could not record result."
-                if not self.store.clear("checkpoint"):
+                stats_ok = self.finish_statistics()
+                if stats_ok and not self.store.clear("checkpoint"):
                     self.save_message = "Could not remove old checkpoint."
+
+    def finish_statistics(self):
+        try:
+            maps = custom_maps.library(self.store.directory / "custom_maps")
+            earned = statistics.finish(
+                self.store,
+                self.run_statistics,
+                self.victory,
+                self.current_map.name.startswith("custom_"),
+                len(maps),
+            )
+        except (OSError, ValueError) as error:
+            self.save_message = str(error)
+            return False
+        if earned:
+            self.save_message = "Unlocked: " + statistics.titles(earned)
+        return True
 
     def draw_text(self, text, position, color=settings.TEXT_COLOR, small=False):
         self.screen.blit(
@@ -450,6 +494,10 @@ class Game:
             preview.draw(self.screen)
 
     def render(self):
+        if self.screen_state == Screen.STATISTICS:
+            self.statistics_screen.draw()
+            pygame.display.flip()
+            return
         if self.screen_state == Screen.EDITOR:
             self.editor.draw()
             pygame.display.flip()

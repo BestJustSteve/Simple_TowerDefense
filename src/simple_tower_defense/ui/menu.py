@@ -11,6 +11,7 @@ from simple_tower_defense.core import campaign, difficulty, endless
 class Screen(Enum):
     MAIN = auto()
     EDITOR = auto()
+    STATISTICS = auto()
     LEVELS = auto()
     MODE = auto()
     DIFFICULTY = auto()
@@ -93,6 +94,7 @@ class Menu:
                 ("Map Editor", lambda: self.go(Screen.EDITOR)),
                 ("Settings", self.open_settings),
                 ("Records", lambda: self.go(Screen.RECORDS)),
+                ("Statistics / Achievements", g.statistics_screen.open),
                 ("Quit", self.quit),
             ]
         if state == Screen.MODE:

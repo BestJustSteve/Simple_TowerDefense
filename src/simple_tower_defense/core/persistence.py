@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import campaign, custom_maps, difficulty, endless
+from simple_tower_defense.core import campaign, custom_maps, difficulty, endless, statistics
 from simple_tower_defense.entities.tower import TARGETING
 
 
@@ -67,6 +67,7 @@ def capture(game):
         raise ValueError("Save between waves only.")
     return {
         "map": game.current_map.name,
+        "statistics": game.run_statistics,
         "difficulty": game.difficulty,
         "game_mode": game.game_mode,
         "gold": game.gold,
@@ -97,6 +98,11 @@ def restore(game, data):
 
     try:
         mode = data.get("difficulty", "Normal")
+        run = (
+            statistics.restore_run(data["statistics"])
+            if "statistics" in data
+            else (statistics.new_run())
+        )
         game_mode = data.get("game_mode", "Classic")
         if game_mode not in endless.MODES:
             return False
@@ -159,6 +165,7 @@ def restore(game, data):
     game.lives = data["lives"]
     game.wave = data["wave"]
     game.kills = data["kills"]
+    game.run_statistics = run
     return True
 
 
