@@ -5,7 +5,7 @@ import json
 import pygame
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import difficulty, persistence
+from simple_tower_defense.core import difficulty, endless, persistence
 from simple_tower_defense.core.game_map import GameMap
 from simple_tower_defense.core.tower_config import load_tower_configs
 from simple_tower_defense.core.wave_config import load_waves
@@ -37,7 +37,10 @@ class Game:
         self.save_message = ""
         persistence.load_preferences(self, self.store.read("preferences"))
 
-    def reset_level(self, map_path, mode="Normal"):
+    def reset_level(self, map_path, mode="Normal", game_mode="Classic"):
+        if game_mode not in endless.MODES:
+            raise ValueError("Invalid game mode.")
+        self.game_mode = game_mode
         self.difficulty = mode
         self.current_map = map_path
         self.speed = 1
@@ -86,8 +89,8 @@ class Game:
         self.save_message = "No valid checkpoint available."
         return False
 
-    def new_run(self, path, mode="Normal"):
-        self.reset_level(path, mode)
+    def new_run(self, path, mode="Normal", game_mode="Classic"):
+        self.reset_level(path, mode, game_mode)
         self.save_checkpoint()
 
     def save_preferences(self):
@@ -103,7 +106,13 @@ class Game:
 
     def start_wave(self):
         if not (self.wave_active or self.game_over or self.victory):
-            self.spawner.start_wave(self.waves[self.wave - 1], self.enemy_types)
+            if self.game_mode == "Endless":
+                wave = endless.generate_wave(self.wave, difficulty.PROFILES[self.difficulty][4])
+                enemies = endless.scale_health(self.enemy_types, self.wave)
+            else:
+                wave = self.waves[self.wave - 1]
+                enemies = self.enemy_types
+            self.spawner.start_wave(wave, enemies)
             self.wave_active = True
             self.audio.play("wave")
 
@@ -273,8 +282,11 @@ class Game:
         elif self.wave_active and not self.spawner.is_active and not self.enemies:
             self.wave_active = False
             self.gold += difficulty.PROFILES[self.difficulty][5]
-            if self.wave == len(self.waves):
+            if self.game_mode == "Classic" and self.wave == len(self.waves):
                 self.victory = True
+                self.clear_selection()
+            elif self.wave >= endless.MAX_WAVE:
+                self.game_over = True
                 self.clear_selection()
             else:
                 self.wave += 1
@@ -302,12 +314,17 @@ class Game:
             (self.small_font if small else self.font).render(text, True, color), position
         )
 
+    def wave_label(self):
+        if self.game_mode == "Endless":
+            return str(self.wave)
+        return f"{self.wave}/{len(self.waves)}"
+
     def draw_hud(self):
         pygame.draw.rect(self.screen, settings.HUD_COLOR, (0, 0, settings.SCREEN_WIDTH, 80))
         for x, text in [
             (25, f"Gold: {self.gold}"),
             (200, f"Lives: {self.lives}"),
-            (375, f"Wave: {self.wave}/{len(self.waves)}"),
+            (375, f"Wave: {self.wave_label()}"),
             (550, f"FPS: {self.clock.get_fps():.0f}"),
             (725, f"Towers: {len(self.placement.towers)}"),
         ]:
@@ -376,7 +393,7 @@ class Game:
         )
         mode = tower.targeting if tower else "Select tower"
         self.draw_text(f"T: {mode}", (x, 604), small=True)
-        self.draw_text(f"{self.difficulty} | Space: Wave", (x, 629), small=True)
+        self.draw_text(f"{self.difficulty} | {self.game_mode}", (x, 629), small=True)
         label = (
             "Victory"
             if self.victory

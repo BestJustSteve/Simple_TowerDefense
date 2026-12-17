@@ -5,12 +5,13 @@ from enum import Enum, auto
 import pygame
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import difficulty
+from simple_tower_defense.core import difficulty, endless
 
 
 class Screen(Enum):
     MAIN = auto()
     LEVELS = auto()
+    MODE = auto()
     DIFFICULTY = auto()
     RECORDS = auto()
     PLAYING = auto()
@@ -25,6 +26,8 @@ class Menu:
         self.game = game
         self.return_screen = Screen.MAIN
         self.pending_map = settings.DEFAULT_MAP
+        self.pending_mode = "Classic"
+        self.records_mode = "Classic"
         self.pause_button = pygame.Rect(1100, 20, 150, 40)
         self.speed_button = pygame.Rect(920, 20, 160, 40)
 
@@ -42,8 +45,15 @@ class Menu:
         self.game.running = False
 
     def restart(self):
-        self.game.reset_level(self.game.current_map, self.game.difficulty)
+        self.game.reset_level(self.game.current_map, self.game.difficulty, self.game.game_mode)
         self.game.save_checkpoint()
+
+    def choose_mode(self, mode):
+        self.pending_mode = mode
+        self.go(Screen.LEVELS)
+
+    def toggle_records_mode(self):
+        self.records_mode = "Endless" if self.records_mode == "Classic" else "Classic"
 
     def choose_map(self, path):
         self.pending_map = path
@@ -55,10 +65,14 @@ class Menu:
         if state == Screen.MAIN:
             return [
                 ("Continue", g.continue_game),
-                ("New Game", lambda: self.go(Screen.LEVELS)),
+                ("New Game", lambda: self.go(Screen.MODE)),
                 ("Settings", self.open_settings),
                 ("Records", lambda: self.go(Screen.RECORDS)),
                 ("Quit", self.quit),
+            ]
+        if state == Screen.MODE:
+            return [(mode, lambda mode=mode: self.choose_mode(mode)) for mode in endless.MODES] + [
+                ("Back", lambda: self.go(Screen.MAIN))
             ]
         if state == Screen.LEVELS:
             return [
@@ -67,14 +81,17 @@ class Menu:
                     lambda filename=filename: self.choose_map(settings.MAPS_DIRECTORY / filename),
                 )
                 for filename, name in difficulty.LEVELS.items()
-            ] + [("Back", lambda: self.go(Screen.MAIN))]
+            ] + [("Back", lambda: self.go(Screen.MODE))]
         if state == Screen.DIFFICULTY:
             return [
-                (mode, lambda mode=mode: g.new_run(self.pending_map, mode))
+                (mode, lambda mode=mode: g.new_run(self.pending_map, mode, self.pending_mode))
                 for mode in difficulty.PROFILES
             ] + [("Back", lambda: self.go(Screen.LEVELS))]
         if state == Screen.RECORDS:
-            return [("Back", lambda: self.go(Screen.MAIN))]
+            return [
+                (f"Mode: {self.records_mode}", self.toggle_records_mode),
+                ("Back", lambda: self.go(Screen.MAIN)),
+            ]
         if state == Screen.PAUSED:
             return [
                 ("Resume", lambda: self.go(Screen.PLAYING)),
@@ -97,12 +114,21 @@ class Menu:
         if state == Screen.RESULT:
             return [
                 ("Play again", self.restart),
-                ("Level selection", lambda: self.go(Screen.LEVELS)),
+                ("New game", lambda: self.go(Screen.MODE)),
                 ("Main menu", lambda: self.go(Screen.MAIN)),
             ]
         return []
 
     def layouts(self):
+        if self.game.screen_state == Screen.RECORDS:
+            return [
+                (
+                    pygame.Rect(settings.SCREEN_WIDTH // 2 - 180, 230 + i * 55, 360, 45),
+                    label,
+                    action,
+                )
+                for i, (label, action) in enumerate(self.buttons())
+            ]
         return [
             (pygame.Rect(settings.SCREEN_WIDTH // 2 - 180, 290 + i * 58, 360, 48), label, action)
             for i, (label, action) in enumerate(self.buttons())
@@ -114,7 +140,8 @@ class Menu:
             destination = {
                 Screen.PAUSED: Screen.PLAYING,
                 Screen.SETTINGS: self.return_screen,
-                Screen.LEVELS: Screen.MAIN,
+                Screen.LEVELS: Screen.MODE,
+                Screen.MODE: Screen.MAIN,
                 Screen.CONFIRM_RESTART: Screen.PAUSED,
                 Screen.DIFFICULTY: Screen.LEVELS,
                 Screen.RECORDS: Screen.MAIN,
@@ -141,6 +168,7 @@ class Menu:
         title = {
             Screen.MAIN: settings.TITLE,
             Screen.LEVELS: "Choose a battlefield",
+            Screen.MODE: "Choose game mode",
             Screen.PAUSED: "Paused",
             Screen.SETTINGS: "Settings",
             Screen.DIFFICULTY: "Choose difficulty",
@@ -154,9 +182,7 @@ class Menu:
         subtitle = {
             Screen.MAIN: "Build. Defend. Survive.",
             Screen.CONFIRM_RESTART: "Current progress will be lost.",
-            Screen.RESULT: (
-                f"Wave {g.wave}/{len(g.waves)}   |   Lives: {g.lives}   |   Gold: {g.gold}"
-            ),
+            Screen.RESULT: (f"Wave {g.wave_label()}   |   Lives: {g.lives}   |   Gold: {g.gold}"),
         }.get(state, "")
         text = g.font.render(subtitle, True, settings.TEXT_COLOR)
         g.screen.blit(text, text.get_rect(center=(settings.SCREEN_WIDTH // 2, 220)))
@@ -167,11 +193,15 @@ class Menu:
             records = (g.store.read("records") or {}).get("levels", {})
             for i, (filename, name) in enumerate(difficulty.LEVELS.items()):
                 for j, mode in enumerate(difficulty.PROFILES):
-                    key = filename if mode == "Normal" else f"{filename}:{mode}"
+                    key = endless.record_key(filename, mode, self.records_mode)
                     record = records.get(key, {}) if isinstance(records, dict) else {}
                     if not isinstance(record, dict):
                         record = {}
-                    status = "Won" if record.get("victory") else "Not won"
+                    status = (
+                        "Survival"
+                        if self.records_mode == "Endless"
+                        else ("Won" if record.get("victory") else "Not won")
+                    )
                     label = f"{mode}: {status} | W {record.get('waves', 0)}"
                     score = f"Gold {record.get('winning_gold', 0)} | Kills {record.get('kills', 0)}"
                     x = 35 + j * 310

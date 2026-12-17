@@ -3,15 +3,15 @@
 [![Continuous Integration](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![Pygame](https://img.shields.io/badge/Pygame-2.6.1-green)
-![Version](https://img.shields.io/badge/Version-1.1.0-orange)
+![Version](https://img.shields.io/badge/Version-1.2.0-orange)
 
-A modular 2D tower defense strategy game built with Python and Pygame. Defend a battlefield, purchase and upgrade towers, and survive ten waves of enemies. The project emphasizes configuration-driven mechanics, object-oriented design, and automated testing.
+A modular 2D tower defense strategy game built with Python and Pygame. Defend a battlefield, purchase and upgrade towers, and survive ten waves in Classic mode or keep defending in Endless mode. The project emphasizes configuration-driven mechanics, object-oriented design, and automated testing.
 
 ## Development Status
 
-- Version: 1.1.0
-- Milestone: v1.1.0 — Content Expansion
-- Status: Content expansion release candidate; publish only after packaged Windows validation and license review.
+- Version: 1.2.0
+- Milestone: v1.2.0 — Endless Survival Mode
+- Status: Survival mode release candidate; publish only after packaged Windows validation and license review.
 
 ## Features
 
@@ -22,7 +22,7 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 - Five selectable targeting priorities and homing projectiles.
 - Splash damage, slowing, chain damage and long-range attacks.
 - Three tower levels, upgrade costs and partial refunds when selling.
-- Gold rewards, player lives and ten configurable waves.
+- Gold rewards, player lives, ten configurable Classic waves and generated Endless waves.
 - Victory and defeat conditions.
 - GitHub Actions, Ruff, Pytest, coverage reporting and Dependabot.
 
@@ -39,12 +39,12 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 
 ## Download and Play (Windows x64)
 
-Once published, obtain `Simple_TowerDefense_v1.1.0_Windows_x64.zip` and `SHA256SUMS.txt` from the [GitHub Releases page](https://github.com/BestJustSteve/Simple_TowerDefense/releases). No Python installation is required. Extract the entire ZIP, open the `SimpleTowerDefense` folder, and double-click `SimpleTowerDefense.exe`. Keep `_internal` alongside the executable. The executable is unsigned; Windows may show a reputation warning. Verify the origin and checksum before running.
+Once published, obtain `Simple_TowerDefense_v1.2.0_Windows_x64.zip` and `SHA256SUMS.txt` from the [GitHub Releases page](https://github.com/BestJustSteve/Simple_TowerDefense/releases). No Python installation is required. Extract the entire ZIP, open the `SimpleTowerDefense` folder, and double-click `SimpleTowerDefense.exe`. Keep `_internal` alongside the executable. The executable is unsigned; Windows may show a reputation warning. Verify the origin and checksum before running.
 
 From PowerShell in the download directory:
 
 ```powershell
-Get-FileHash .\Simple_TowerDefense_v1.1.0_Windows_x64.zip -Algorithm SHA256
+Get-FileHash .\Simple_TowerDefense_v1.2.0_Windows_x64.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -85,6 +85,10 @@ python main.py
 
 Choose New Game, select a battlefield, then choose a difficulty. Normal starts with 250 gold and 20 lives. Select a tower in the sidebar, then click an available grass tile. Green outlines indicate valid placements; red outlines indicate invalid placements or insufficient gold. Right-click to leave construction mode. Select an existing tower to inspect, upgrade or sell it. Start each wave using Space or the Start Wave button. Enemies that escape cost one life; defeated enemies award gold. Complete all ten waves with at least one life remaining to win.
 
+## Game Modes
+
+Classic preserves the original ten-wave, map-specific campaign. Endless generates waves on demand on any battlefield and ends when lives run out (a technical wave-number limit of one billion also applies). Bosses appear every fifth wave. Guards unlock at wave 3, Tanks at wave 4, Healers at wave 6, and Runners at wave 2. Enemy health is multiplied by `1 + 0.12 * (wave - 1)` after difficulty scaling. Base spawn interval decreases from 1.5 seconds by 0.045 seconds per wave to a minimum of 0.35 seconds, before difficulty scaling. Enemy counts are capped at 157 per wave for bounded memory use; health continues to increase. Existing wave bonuses apply to both modes. Endless records count completed waves, not the wave where defeat occurred. Classic records retain their original keys; Endless keys append `:Endless`. Both modes share a single checkpoint slot. No balance guarantee is made.
+
 ## Controls
 
 | Input | Action |
@@ -106,7 +110,7 @@ New Game opens level selection; Continue restores the last checkpoint. Pause fre
 
 ## Saves and Progression
 
-New Game opens the level selection menu. Choosing a battlefield and difficulty or confirming a restart replaces the single checkpoint. The game automatically saves at the beginning of a new run and after each non-final completed wave. Pause and choose Save Checkpoint between waves to preserve recent construction, upgrades and sales. Continue restores the map, gold, lives, next wave, kill count and tower types, locations, levels and targeting priorities, plus difficulty. Simulation speed resets to 1x. Active waves cannot be saved; exiting during combat resumes from the previous checkpoint. Completed or failed runs clear the checkpoint and update per-level records. Normal-mode victories are marked in level selection. Records lists all four difficulties separately.
+New Game opens mode selection, followed by the level selection menu. Choosing a mode, battlefield and difficulty or confirming a restart replaces the single checkpoint. The game automatically saves at the beginning of a new run and after each non-final completed wave. Pause and choose Save Checkpoint between waves to preserve recent construction, upgrades and sales. Continue restores the map, gold, lives, next wave, kill count and tower types, locations, levels and targeting priorities, plus difficulty and game mode. Older checkpoints default to Classic. Simulation speed resets to 1x. Active waves cannot be saved; exiting during combat resumes from the previous checkpoint. Completed or failed runs clear the checkpoint and update per-level records. Normal-mode victories are marked in level selection. Records lists all four difficulties separately and includes a Classic/Endless toggle.
 
 Records track best completed wave count, kills and remaining gold on victory; these are independent bests, not a single combined score. Preferences store FPS visibility, master/music/effects volume and mute. Preferences save when changed in the settings menu and at normal exit.
 
@@ -292,7 +296,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Expected total: 98 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Expected total: 108 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -313,15 +317,15 @@ python tools/build_release.py
 
 PyInstaller 6.22.3 creates a one-directory application with a windowed launcher, icon and Windows version metadata. The build bundles assets and data, launches the frozen application from a temporary working directory with isolated save storage, loads and renders all five maps, decodes PNG/WAV resources and checks checkpoint save/restore. A successful smoke test produces the release ZIP and SHA-256 checksum in `release/`. Intermediate files are under `build/release/`; these directories are ignored by Git. The smoke test does not replace interactive gameplay, real audio hardware or clean-machine testing.
 
-The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v1.1.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
+The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v1.2.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
 
 After merging the release preparation PR and passing CI, run the workflow manually on main. When ready to create the official release draft:
 
 ```powershell
 git switch main
 git pull --ff-only origin main
-git tag -a v1.1.0 -m "Simple Tower Defense v1.1.0"
-git push origin v1.1.0
+git tag -a v1.2.0 -m "Simple Tower Defense v1.2.0"
+git push origin v1.2.0
 ```
 
 The build uses PyInstaller's frozen resource directory for read-only assets and the existing user data directory for saves. No changes to the checkpoint schema are required. See `RELEASE_NOTES.md` and `THIRD_PARTY_NOTICES.md`.
@@ -345,9 +349,12 @@ Create a feature branch from main, implement changes and tests, validate locally
 - Phase 6.5: Difficulty profiles, additional levels, targeting and records screen.
 - Phase 6.6: Windows packaging, build automation and release preparation.
 - v1.1.0: Rapid and Mortar towers, Guard enemies and Switchback.
-- Planned v1.2.0: Endless survival mode.
+- v1.2.0: Endless survival mode.
+- Planned v1.3.0: Campaign progression and unlockables.
 
 ## Known Limitations
+
+- Endless wave generation is deterministic and uses the same composition rules across maps; map-specific wave files apply to Classic only.
 
 - The original two maps share a wave configuration; the new maps have their own.
 - Saves are single-slot wave-boundary checkpoints, not mid-wave snapshots.
@@ -361,6 +368,13 @@ Create a feature branch from main, implement changes and tests, validate locally
 - Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
+
+### 1.2.0
+
+- Added Classic and Endless mode selection.
+- Added deterministic survival waves, recurring bosses and scaling health.
+- Added mode-aware checkpoints, records and restart.
+- Added ten automated tests and expanded packaged smoke testing.
 
 ### 1.1.0
 
