@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import campaign, difficulty, endless
+from simple_tower_defense.core import campaign, custom_maps, difficulty, endless
 from simple_tower_defense.entities.tower import TARGETING
 
 
@@ -100,13 +100,18 @@ def restore(game, data):
         game_mode = data.get("game_mode", "Classic")
         if game_mode not in endless.MODES:
             return False
-        if data["map"] not in difficulty.LEVELS or mode not in difficulty.PROFILES:
+        if mode not in difficulty.PROFILES:
             return False
         if game_mode == "Campaign" and data["map"] not in campaign.unlocked_stages(
             game.store.read("records")
         ):
             return False
-        path = settings.MAPS_DIRECTORY / data["map"]
+        if data["map"] in difficulty.LEVELS:
+            path = settings.MAPS_DIRECTORY / data["map"]
+        else:
+            if game_mode == "Campaign":
+                return False
+            path = custom_maps.resolve(game.store.directory / "custom_maps", data["map"])
         board = GameMap(path)
         max_wave = (
             endless.MAX_WAVE

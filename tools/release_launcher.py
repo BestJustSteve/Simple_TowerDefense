@@ -50,6 +50,11 @@ def smoke_test() -> None:
                 raise RuntimeError("Campaign checkpoint failed.")
             if game.game_mode != "Campaign":
                 raise RuntimeError("Campaign mode failed to restore.")
+            game.editor.path = [[0, 4], [25, 4]]
+            game.editor.play("Classic")
+            if not game.save_checkpoint() or not game.continue_game():
+                raise RuntimeError("Custom map checkpoint failed.")
+            game.render()
         finally:
             pygame.quit()
 

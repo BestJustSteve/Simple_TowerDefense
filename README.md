@@ -3,17 +3,19 @@
 [![Continuous Integration](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![Pygame](https://img.shields.io/badge/Pygame-2.6.1-green)
-![Version](https://img.shields.io/badge/Version-1.3.0-orange)
+![Version](https://img.shields.io/badge/Version-1.4.0-orange)
 
 A modular 2D tower defense strategy game built with Python and Pygame. Defend a battlefield, purchase and upgrade towers, and survive ten waves in Classic mode keep defending in Endless mode, or unlock stages and towers in Campaign mode. The project emphasizes configuration-driven mechanics, object-oriented design, and automated testing.
 
 ## Development Status
 
-- Version: 1.3.0
-- Milestone: v1.3.0 — Campaign Progression and Unlockables
-- Status: Campaign mode release candidate; publish only after packaged Windows validation and license review.
+- Version: 1.4.0
+- Milestone: v1.4.0 — Custom Map Editor
+- Status: Custom map editor release candidate; publish only after packaged Windows validation and license review.
 
 ## Features
+
+- Integrated waypoint-based custom map editor, local map library and JSON import/export.
 
 - Tile-based battlefield with JSON-defined paths and waypoint navigation.
 - Seven tower types with configurable costs, damage, range, cooldowns and special effects.
@@ -37,14 +39,28 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 - Original sound effects, looping menu and battle music, result jingles and persistent volume controls.
 - Single-slot checkpoints, automatic saves, persistent preferences and per-level records.
 
+## Custom Map Editor
+
+Open **Map Editor** from the main menu. Click a tile on the left edge, then successive waypoints in the same row or column, finishing on the right edge. Grass fills all unused tiles. Right-click or use Undo waypoint to remove the latest point. Clear route removes all waypoints. Rename accepts text input (Enter or Escape finishes editing). Gold and Lives buttons cycle starting resources. Difficulty cycles through Easy, Normal, Hard and Expert. Save map validates and saves the design; Next saved map cycles through the local library. Play Classic and Play Endless save the design and start a normal single-slot run, replacing any previous checkpoint. Escape or Main menu returns to the menu; unsaved drafts are retained only for the current application session.
+
+Maps are 26 by 16 tiles with 40-pixel tiles. Routes must be continuous orthogonal segments, with no repeated or crossing tiles. Names contain 1–32 printable characters, starting gold is 50–10,000 and starting lives are 2–100 before difficulty multipliers. Validation occurs on save, import and checkpoint restoration. Classic custom maps use the original ten-wave configuration; Endless uses dynamic waves. Campaign is reserved for built-in stages.
+
+On Windows, custom maps are stored in `%LOCALAPPDATA%\SimpleTowerDefense\custom_maps`. Saved maps have content-derived filenames, so an edited version is saved separately and old checkpoints can still refer to the original. Do not rename or edit saved files in place. To export, copy a JSON file from that folder. To import, place JSON files in `%LOCALAPPDATA%\SimpleTowerDefense\map_imports` and click Import JSON files in the editor. The import button creates the inbox if needed; imported files are left in the inbox and identical maps are deduplicated. Next saved map loads the imported map. On other platforms, these subdirectories are inside the existing save directory. Custom map records are stored independently in records.json; the existing Records screen displays built-in maps only. Removing a custom map file prevents restoration of checkpoints that reference it. Back up the entire save directory to preserve maps and progress.
+
+Example import file:
+
+```json
+{"name":"River Crossing","columns":26,"rows":16,"tile_size":40,"starting_gold":250,"starting_lives":20,"path":[[0,3],[8,3],[8,12],[25,12]]}
+```
+
 ## Download and Play (Windows x64)
 
-Once published, obtain `Simple_TowerDefense_v1.3.0_Windows_x64.zip` and `SHA256SUMS.txt` from the [GitHub Releases page](https://github.com/BestJustSteve/Simple_TowerDefense/releases). No Python installation is required. Extract the entire ZIP, open the `SimpleTowerDefense` folder, and double-click `SimpleTowerDefense.exe`. Keep `_internal` alongside the executable. The executable is unsigned; Windows may show a reputation warning. Verify the origin and checksum before running.
+Once published, obtain `Simple_TowerDefense_v1.4.0_Windows_x64.zip` and `SHA256SUMS.txt` from the [GitHub Releases page](https://github.com/BestJustSteve/Simple_TowerDefense/releases). No Python installation is required. Extract the entire ZIP, open the `SimpleTowerDefense` folder, and double-click `SimpleTowerDefense.exe`. Keep `_internal` alongside the executable. The executable is unsigned; Windows may show a reputation warning. Verify the origin and checksum before running.
 
 From PowerShell in the download directory:
 
 ```powershell
-Get-FileHash .\Simple_TowerDefense_v1.3.0_Windows_x64.zip -Algorithm SHA256
+Get-FileHash .\Simple_TowerDefense_v1.4.0_Windows_x64.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -312,7 +328,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Expected total: 123 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Expected total: 139 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -333,15 +349,15 @@ python tools/build_release.py
 
 PyInstaller 6.22.3 creates a one-directory application with a windowed launcher, icon and Windows version metadata. The build bundles assets and data, launches the frozen application from a temporary working directory with isolated save storage, loads and renders all five maps, decodes PNG/WAV resources and checks checkpoint save/restore, including Endless and Campaign mode. A successful smoke test produces the release ZIP and SHA-256 checksum in `release/`. Intermediate files are under `build/release/`; these directories are ignored by Git. The smoke test does not replace interactive gameplay, real audio hardware or clean-machine testing.
 
-The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v1.3.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
+The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v1.4.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
 
 After merging the release preparation PR and passing CI, run the workflow manually on main. When ready to create the official release draft:
 
 ```powershell
 git switch main
 git pull --ff-only origin main
-git tag -a v1.3.0 -m "Simple Tower Defense v1.3.0"
-git push origin v1.3.0
+git tag -a v1.4.0 -m "Simple Tower Defense v1.4.0"
+git push origin v1.4.0
 ```
 
 The build uses PyInstaller's frozen resource directory for read-only assets and the existing user data directory for saves. No changes to the checkpoint schema are required. See `RELEASE_NOTES.md` and `THIRD_PARTY_NOTICES.md`.
@@ -367,9 +383,12 @@ Create a feature branch from main, implement changes and tests, validate locally
 - v1.1.0: Rapid and Mortar towers, Guard enemies and Switchback.
 - v1.2.0: Endless survival mode.
 - v1.3.0: Campaign progression and unlockables.
-- Planned v1.4.0: Custom map editor.
+- v1.4.0: Custom map editor.
+- Planned v1.5.0: Achievements and detailed statistics.
 
 ## Known Limitations
+
+- Custom maps use a fixed grid and a single non-intersecting route. No custom waves, terrain types, built-in file picker, or dedicated custom records screen yet.
 
 - Campaign rewards and limited initial tower access require manual balance testing. XP is derived from best stage ratings rather than repeatable experience gains.
 
@@ -387,6 +406,12 @@ Create a feature branch from main, implement changes and tests, validate locally
 - Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
+
+### 1.4.0
+
+- Added graphical waypoint editor, custom map library, JSON import/export and Classic/Endless playtesting.
+- Added content-addressed storage and validation of custom checkpoints.
+- Added sixteen test cases and extended packaged smoke testing.
 
 ### 1.3.0
 
