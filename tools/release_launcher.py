@@ -43,6 +43,13 @@ def smoke_test() -> None:
             game.start_wave()
             if not game.spawner.is_active:
                 raise RuntimeError("Endless wave failed to start.")
+            game.reset_level(settings.DEFAULT_MAP, "Normal", "Campaign")
+            if game.tower_available("mortar") or not game.tower_available("arrow"):
+                raise RuntimeError("Campaign tower locks failed.")
+            if not game.save_checkpoint() or not game.continue_game():
+                raise RuntimeError("Campaign checkpoint failed.")
+            if game.game_mode != "Campaign":
+                raise RuntimeError("Campaign mode failed to restore.")
         finally:
             pygame.quit()
 

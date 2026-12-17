@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import difficulty, endless
+from simple_tower_defense.core import campaign, difficulty, endless
 from simple_tower_defense.entities.tower import TARGETING
 
 
@@ -102,6 +102,10 @@ def restore(game, data):
             return False
         if data["map"] not in difficulty.LEVELS or mode not in difficulty.PROFILES:
             return False
+        if game_mode == "Campaign" and data["map"] not in campaign.unlocked_stages(
+            game.store.read("records")
+        ):
+            return False
         path = settings.MAPS_DIRECTORY / data["map"]
         board = GameMap(path)
         max_wave = (
@@ -127,6 +131,10 @@ def restore(game, data):
             ):
                 return False
             if not integer(entry["level"], 1, 3):
+                return False
+            if game_mode == "Campaign" and entry["type"] not in campaign.unlocked_towers(
+                game.store.read("records")
+            ):
                 return False
             config = game.tower_configs[entry["type"]]
             tower = placement.place(tuple(tile), config, config.cost)
@@ -194,4 +202,16 @@ def record_result(store, game):
         "winning_gold": best("winning_gold", game.gold if game.victory else 0),
         "victory": previous.get("victory") is True or game.victory,
     }
+    if game.game_mode == "Campaign":
+        old_stars = previous.get("stars", 0)
+        if not integer(old_stars, 0, 3):
+            old_stars = 0
+        earned = (
+            campaign.stars_for_victory(
+                game.lives, difficulty.resources(game.game_map, game.difficulty)[1]
+            )
+            if game.victory
+            else 0
+        )
+        levels[key]["stars"] = max(old_stars, earned)
     return store.write("records", {"levels": levels})

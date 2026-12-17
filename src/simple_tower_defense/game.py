@@ -5,7 +5,7 @@ import json
 import pygame
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import difficulty, endless, persistence
+from simple_tower_defense.core import campaign, difficulty, endless, persistence
 from simple_tower_defense.core.game_map import GameMap
 from simple_tower_defense.core.tower_config import load_tower_configs
 from simple_tower_defense.core.wave_config import load_waves
@@ -41,6 +41,8 @@ class Game:
         if game_mode not in endless.MODES:
             raise ValueError("Invalid game mode.")
         self.game_mode = game_mode
+        records = self.store.read("records") if hasattr(self, "store") else None
+        self.campaign_towers = campaign.unlocked_towers(records)
         self.difficulty = mode
         self.current_map = map_path
         self.speed = 1
@@ -90,6 +92,11 @@ class Game:
         return False
 
     def new_run(self, path, mode="Normal", game_mode="Classic"):
+        if game_mode == "Campaign" and path.name not in campaign.unlocked_stages(
+            self.store.read("records")
+        ):
+            self.save_message = "Complete the previous campaign stage first."
+            return False
         self.reset_level(path, mode, game_mode)
         self.save_checkpoint()
 
@@ -119,11 +126,19 @@ class Game:
     def clear_selection(self):
         self.selected_config = self.selected_tower = None
 
+    def tower_available(self, tower_id):
+        return self.game_mode != "Campaign" or tower_id in self.campaign_towers
+
     def select_tower_type(self, tower_id):
+        if not self.tower_available(tower_id):
+            self.clear_selection()
+            return
         self.selected_tower = None
         self.selected_config = self.tower_configs[tower_id]
 
     def purchase_tower(self, grid_position):
+        if self.selected_config is not None and not self.tower_available(self.selected_config.id):
+            return False
         if self.selected_config is None or self.game_over or self.victory:
             return False
         tower = self.placement.place(grid_position, self.selected_config, self.gold)
@@ -282,7 +297,7 @@ class Game:
         elif self.wave_active and not self.spawner.is_active and not self.enemies:
             self.wave_active = False
             self.gold += difficulty.PROFILES[self.difficulty][5]
-            if self.game_mode == "Classic" and self.wave == len(self.waves):
+            if self.game_mode != "Endless" and self.wave == len(self.waves):
                 self.victory = True
                 self.clear_selection()
             elif self.wave >= endless.MAX_WAVE:
@@ -355,8 +370,12 @@ class Game:
             config = self.tower_configs[key]
             self.draw_button(
                 button,
-                f"{i}. {config.name} | {config.cost}",
-                self.gold >= config.cost,
+                (
+                    f"{i}. {config.name} | {config.cost}"
+                    if self.tower_available(key)
+                    else f"{i}. {config.name} (Locked)"
+                ),
+                self.tower_available(key) and self.gold >= config.cost,
                 self.selected_config == config,
             )
         tower = self.selected_tower

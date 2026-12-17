@@ -2,7 +2,7 @@
 
 from simple_tower_defense.core.wave_config import Wave
 
-MODES = ("Classic", "Endless")
+MODES = ("Classic", "Endless", "Campaign")
 MAX_WAVE = 1_000_000_000
 
 
@@ -36,4 +36,4 @@ def scale_health(enemy_types: dict, number: int) -> dict:
 
 def record_key(filename: str, difficulty: str, mode: str = "Classic") -> str:
     key = filename if difficulty == "Normal" else f"{filename}:{difficulty}"
-    return key if mode == "Classic" else f"{key}:Endless"
+    return key if mode == "Classic" else f"{key}:{mode}"
