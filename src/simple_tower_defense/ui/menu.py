@@ -5,7 +5,7 @@ from enum import Enum, auto
 import pygame
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import difficulty, endless
+from simple_tower_defense.core import campaign, difficulty, endless
 
 
 class Screen(Enum):
@@ -53,11 +53,34 @@ class Menu:
         self.go(Screen.LEVELS)
 
     def toggle_records_mode(self):
-        self.records_mode = "Endless" if self.records_mode == "Classic" else "Classic"
+        self.records_mode = endless.MODES[
+            (endless.MODES.index(self.records_mode) + 1) % len(endless.MODES)
+        ]
 
     def choose_map(self, path):
+        if self.pending_mode == "Campaign" and path.name not in campaign.unlocked_stages(
+            self.game.store.read("records")
+        ):
+            return
         self.pending_map = path
         self.go(Screen.DIFFICULTY)
+
+    def map_label(self, filename, name):
+        if self.pending_mode != "Campaign":
+            return self.game.level_label(settings.MAPS_DIRECTORY / filename, name)
+        records = self.game.store.read("records")
+        if filename not in campaign.unlocked_stages(records):
+            return f"{name} (Locked)"
+        return f"{name} ({campaign.stage_stars(records, filename)}/3 stars)"
+
+    def campaign_summary(self):
+        records = self.game.store.read("records")
+        return (
+            f"Level {campaign.player_level(records)} | "
+            f"XP {campaign.experience(records)} | "
+            f"Stages {campaign.completed_stages(records)}/5 | "
+            f"Towers {len(campaign.unlocked_towers(records))}/7"
+        )
 
     def buttons(self):
         g = self.game
@@ -77,7 +100,7 @@ class Menu:
         if state == Screen.LEVELS:
             return [
                 (
-                    g.level_label(settings.MAPS_DIRECTORY / filename, name),
+                    self.map_label(filename, name),
                     lambda filename=filename: self.choose_map(settings.MAPS_DIRECTORY / filename),
                 )
                 for filename, name in difficulty.LEVELS.items()
@@ -112,6 +135,12 @@ class Menu:
         if state == Screen.CONFIRM_RESTART:
             return [("Restart", self.restart), ("Cancel", lambda: self.go(Screen.PAUSED))]
         if state == Screen.RESULT:
+            if g.game_mode == "Campaign" and g.victory:
+                return [
+                    ("Campaign map", lambda: self.choose_mode("Campaign")),
+                    ("Play again", self.restart),
+                    ("Main menu", lambda: self.go(Screen.MAIN)),
+                ]
             return [
                 ("Play again", self.restart),
                 ("New game", lambda: self.go(Screen.MODE)),
@@ -184,6 +213,10 @@ class Menu:
             Screen.CONFIRM_RESTART: "Current progress will be lost.",
             Screen.RESULT: (f"Wave {g.wave_label()}   |   Lives: {g.lives}   |   Gold: {g.gold}"),
         }.get(state, "")
+        if state == Screen.LEVELS and self.pending_mode == "Campaign":
+            subtitle = self.campaign_summary()
+        elif state == Screen.RESULT and g.game_mode == "Campaign" and g.victory:
+            subtitle = self.campaign_summary()
         text = g.font.render(subtitle, True, settings.TEXT_COLOR)
         g.screen.blit(text, text.get_rect(center=(settings.SCREEN_WIDTH // 2, 220)))
         if state in (Screen.MAIN, Screen.PAUSED, Screen.RESULT):
@@ -203,6 +236,8 @@ class Menu:
                         else ("Won" if record.get("victory") else "Not won")
                     )
                     label = f"{mode}: {status} | W {record.get('waves', 0)}"
+                    if self.records_mode == "Campaign":
+                        label = f"{mode}: {record.get('stars', 0)}/3 stars"
                     score = f"Gold {record.get('winning_gold', 0)} | Kills {record.get('kills', 0)}"
                     x = 35 + j * 310
                     y = 350 + i * 66

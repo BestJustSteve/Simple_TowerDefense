@@ -2,7 +2,7 @@ name: Windows Release
 on:
   workflow_dispatch:
   push:
-    tags: ['v1.2.0']
+    tags: ['v1.3.0']
 permissions:
   contents: read
 jobs:
@@ -36,7 +36,7 @@ jobs:
           path: release/*
           if-no-files-found: error
   draft-release:
-    if: github.ref == 'refs/tags/v1.2.0'
+    if: github.ref == 'refs/tags/v1.3.0'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -51,5 +51,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v1.2.0 release/* --verify-tag --draft \
-            --title 'Simple Tower Defense v1.2.0' --notes-file RELEASE_NOTES.md
+          gh release create v1.3.0 release/* --verify-tag --draft \
+            --title 'Simple Tower Defense v1.3.0' --notes-file RELEASE_NOTES.md

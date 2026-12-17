@@ -1,11 +1,18 @@
-# Simple Tower Defense v1.2.0 — Endless Survival Mode
+# Simple Tower Defense v1.3.0 — Campaign Progression
 
-Choose Classic or Endless before selecting any of five battlefields and four difficulties. Classic retains ten-wave gameplay. Endless scales enemy health, unlocks archetypes progressively and introduces bosses every fifth wave. Mode-aware checkpoints and independent survival records preserve existing Classic data. Ten additional tests and a packaged survival checkpoint smoke test are included.
+## Highlights
 
-## Windows x64
+- New Campaign mode: five sequential battlefields and seven progressively unlocked towers.
+- Earn one to three stars per victory based on remaining lives. Best ratings determine XP and player level.
+- Independent Campaign records, campaign map summaries, and wave-boundary checkpoints.
+- Classic and Endless remain unrestricted; existing checkpoints and preferences are preserved by design.
+- Eleven new regression tests and campaign coverage in the packaged smoke test.
+- Retains the v1.2.0 lightning arc rendering fix.
 
-Extract the entire distribution ZIP and run `SimpleTowerDefense.exe`. Keep `_internal` alongside the executable. Verify SHA-256 against `SHA256SUMS.txt`. The executable is unsigned. Publish only after full regression, Windows packaging and license validation.
+## Download and play
 
-## Compatibility
+Download `Simple_TowerDefense_v1.3.0_Windows_x64.zip` and `SHA256SUMS.txt` from GitHub Releases, verify the SHA-256 hash, extract the full folder, and launch `SimpleTowerDefense.exe`. Windows x64; no Python installation needed. The executable is unsigned.
 
-Existing schema-1 checkpoints default to Classic. Both modes share one save slot. Older releases do not understand Endless checkpoints; back up player data before downgrading.
+## Compatibility and limitations
+
+All three modes share a single wave-boundary checkpoint slot. Campaign data is stored alongside other records, with separate keys. Older versions cannot restore Campaign checkpoints. XP is derived from best stage ratings; repeat victories do not farm XP. Difficulty and unlock pacing require playtesting. Publish only after source tests, Windows build, smoke tests, manual validation and license review succeed.
