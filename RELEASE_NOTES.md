@@ -1,15 +1,12 @@
-# Simple Tower Defense v1.0.0
+# Simple Tower Defense v1.1.0
 
-First planned standalone Windows x64 release. Four maps, four difficulty modes,
-five towers and five enemy types, ten waves per map, upgrades, targeting,
-original graphics and audio, checkpoint saves and persistent settings.
+Content expansion for the standalone Windows x64 game.
 
-Download the Windows ZIP, extract the entire archive, and run
-`SimpleTowerDefense.exe` inside the extracted folder. No Python installation
-is required. Keep the `_internal` directory beside the executable.
+- Rapid Tower: fast single-target attacks.
+- Mortar Tower: long-range splash damage.
+- Guard enemy: 220 HP and 20% armor on Normal.
+- Switchback: ten waves with Guards introduced in wave three.
+- Seven tower shortcuts, five maps and four difficulties.
+- New sprites and firing sounds; existing v1.0.0 checkpoint schema retained.
 
-Use `SHA256SUMS.txt` to verify the ZIP. The executable is unsigned; Windows may
-show a reputation warning. Verify the source and checksum before running.
-
-Known limitations: single-slot wave-boundary saves, provisional difficulty
-balance, Windows x64 distribution only, no installer or cloud synchronization.
+Extract the complete ZIP and run `SimpleTowerDefense.exe`. Keep `_internal` alongside it. Verify SHA-256 before running. Windows x64 only; executable is unsigned. Review bundled notices and license before redistribution.

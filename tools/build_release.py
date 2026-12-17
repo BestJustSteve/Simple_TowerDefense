@@ -21,7 +21,7 @@ def main() -> None:
         raise SystemExit("64-bit Python is required.")
     metadata = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     version = metadata["project"]["version"]
-    if version != "1.0.0":
+    if version != "1.1.0":
         raise SystemExit("Update the build version metadata before building a different version.")
     from simple_tower_defense.settings import VERSION
 

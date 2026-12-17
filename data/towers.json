@@ -73,5 +73,34 @@
             145,
             108
         ]
+    },
+    "rapid": {
+        "name": "Rapid Tower",
+        "description": "Fast single-target attacks.",
+        "cost": 125,
+        "damage": 12,
+        "range": 115,
+        "cooldown": 0.25,
+        "projectile_speed": 500,
+        "color": [
+            210,
+            155,
+            62
+        ]
+    },
+    "mortar": {
+        "name": "Mortar Tower",
+        "description": "Long-range splash attacks.",
+        "cost": 225,
+        "damage": 65,
+        "range": 230,
+        "cooldown": 2.8,
+        "projectile_speed": 220,
+        "color": [
+            95,
+            156,
+            100
+        ],
+        "splash_radius": 90
     }
 }

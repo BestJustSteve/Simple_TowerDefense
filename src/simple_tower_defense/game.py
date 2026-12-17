@@ -62,7 +62,7 @@ class Game:
         self.wave_active = False
         x = settings.MAP_WIDTH + 12
         self.tower_buttons = {
-            key: pygame.Rect(x, 116 + i * 52, 216, 46) for i, key in enumerate(self.tower_configs)
+            key: pygame.Rect(x, 116 + i * 37, 216, 33) for i, key in enumerate(self.tower_configs)
         }
         self.upgrade_button = pygame.Rect(x, 493, 216, 32)
         self.sell_button = pygame.Rect(x, 531, 216, 32)
@@ -204,7 +204,7 @@ class Game:
                 self.sell_selected()
             elif event.key == pygame.K_t and self.selected_tower is not None:
                 self.selected_tower.cycle_targeting()
-            elif pygame.K_1 <= event.key <= pygame.K_5 and not (self.game_over or self.victory):
+            elif pygame.K_1 <= event.key <= pygame.K_7 and not (self.game_over or self.victory):
                 keys = list(self.tower_configs)
                 index = event.key - pygame.K_1
                 if index < len(keys):
@@ -243,7 +243,7 @@ class Game:
             projectile.update(delta_time, self.enemies)
             if projectile.visual_hits:
                 self.effects.impact(projectile)
-                if projectile.config and projectile.config.id == "cannon":
+                if projectile.config and projectile.config.splash_radius > 0:
                     self.audio.play("explosion")
                 projectile.visual_hits.clear()
         self.projectiles = [p for p in self.projectiles if p.active]

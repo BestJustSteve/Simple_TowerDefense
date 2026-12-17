@@ -3,21 +3,21 @@
 [![Continuous Integration](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![Pygame](https://img.shields.io/badge/Pygame-2.6.1-green)
-![Version](https://img.shields.io/badge/Version-1.0.0-orange)
+![Version](https://img.shields.io/badge/Version-1.1.0-orange)
 
 A modular 2D tower defense strategy game built with Python and Pygame. Defend a battlefield, purchase and upgrade towers, and survive ten waves of enemies. The project emphasizes configuration-driven mechanics, object-oriented design, and automated testing.
 
 ## Development Status
 
-- Version: 1.0.0
-- Phase: 6.6 — Packaging and Release
-- Status: First release candidate; publish only after packaged Windows validation and license review.
+- Version: 1.1.0
+- Milestone: v1.1.0 — Content Expansion
+- Status: Content expansion release candidate; publish only after packaged Windows validation and license review.
 
 ## Features
 
 - Tile-based battlefield with JSON-defined paths and waypoint navigation.
-- Five tower types with configurable costs, damage, range, cooldowns and special effects.
-- Five enemy types with configurable health, movement, rewards, armor and healing.
+- Seven tower types with configurable costs, damage, range, cooldowns and special effects.
+- Six enemy types with configurable health, movement, rewards, armor and healing.
 - Mouse-based purchasing, placement validation and range previews.
 - Five selectable targeting priorities and homing projectiles.
 - Splash damage, slowing, chain damage and long-range attacks.
@@ -27,9 +27,9 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 - GitHub Actions, Ruff, Pytest, coverage reporting and Dependabot.
 
 - Main menu, level selection, pause/resume, restart and result menus.
-- Four battlefields, 1×/2×/3× simulation speed and an FPS display setting.
+- Five battlefields, 1×/2×/3× simulation speed and an FPS display setting.
 
-- Original pixel-art terrain, five tower bases and rotating turrets, and five enemy sprites.
+- Original pixel-art terrain, seven tower bases and rotating turrets, and six enemy sprites.
 - Cached PNG loading and geometric fallback when artwork is unavailable.
 
 - Movement-based sprite bobbing, turret recoil, projectile trails, impact particles, splash rings, lightning arcs, frost rings, floating damage and gold rewards.
@@ -39,12 +39,12 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 
 ## Download and Play (Windows x64)
 
-Once published, obtain `Simple_TowerDefense_v1.0.0_Windows_x64.zip` and `SHA256SUMS.txt` from the [GitHub Releases page](https://github.com/BestJustSteve/Simple_TowerDefense/releases). No Python installation is required. Extract the entire ZIP, open the `SimpleTowerDefense` folder, and double-click `SimpleTowerDefense.exe`. Keep `_internal` alongside the executable. The executable is unsigned; Windows may show a reputation warning. Verify the origin and checksum before running.
+Once published, obtain `Simple_TowerDefense_v1.1.0_Windows_x64.zip` and `SHA256SUMS.txt` from the [GitHub Releases page](https://github.com/BestJustSteve/Simple_TowerDefense/releases). No Python installation is required. Extract the entire ZIP, open the `SimpleTowerDefense` folder, and double-click `SimpleTowerDefense.exe`. Keep `_internal` alongside the executable. The executable is unsigned; Windows may show a reputation warning. Verify the origin and checksum before running.
 
 From PowerShell in the download directory:
 
 ```powershell
-Get-FileHash .\Simple_TowerDefense_v1.0.0_Windows_x64.zip -Algorithm SHA256
+Get-FileHash .\Simple_TowerDefense_v1.1.0_Windows_x64.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -89,7 +89,7 @@ Choose New Game, select a battlefield, then choose a difficulty. Normal starts w
 
 | Input | Action |
 |---|---|
-| 1–5 | Select Arrow, Cannon, Frost, Lightning or Sniper |
+| 1–7 | Select Arrow, Cannon, Frost, Lightning, Sniper, Rapid or Mortar |
 | Left mouse | Place a tower, inspect an existing tower or activate a button |
 | Right mouse / C | Clear selection |
 | U | Upgrade selected tower |
@@ -123,7 +123,7 @@ On Windows, files live in `%LOCALAPPDATA%\SimpleTowerDefense`; on Linux, `$XDG_D
 | Starting gold | 250 |
 | Starting lives | 20 |
 | Waves per map | 10 |
-| Maps | 4 |
+| Maps | 5 |
 
 ## Towers
 
@@ -134,6 +134,8 @@ On Windows, files live in `%LOCALAPPDATA%\SimpleTowerDefense`; on Linux, `$XDG_D
 | Frost | 150 | 15 | 130 | 1.0 | 45% slow for 2 seconds |
 | Lightning | 200 | 35 | 150 | 1.2 | Up to 3 targets, 90 px chain distance |
 | Sniper | 250 | 100 | 300 | 2.5 | Long-range single target |
+| Rapid | 125 | 12 | 115 | 0.25 | Fast single target |
+| Mortar | 225 | 65 | 230 | 2.8 | 90 px splash |
 
 Tower upgrades are calculated from base statistics rather than compounded.
 
@@ -154,6 +156,7 @@ Damage rounds to the nearest integer, with halves rounded up. Selling returns 70
 | Tank | 350 | 55 | 30 | 25% armor |
 | Healer | 180 | 85 | 25 | Heals nearby living allies, 15 HP/s |
 | Boss | 1500 | 45 | 150 | 35% armor |
+| Guard | 220 | 95 | 24 | 20% armor |
 
 ## Difficulty and Targeting
 
@@ -168,7 +171,7 @@ Bonuses are awarded once per successfully completed wave, including the final wa
 Select a built tower and press T to cycle First, Last, Closest, Strongest and Weakest.
 Strongest and Weakest refer to current health. All modes exclude dead, escaped and out-of-range enemies.
 
-The First Stand and Crossroads use the original ten waves. Serpentine adds runners starting at wave 3; Citadel adds tanks starting at wave 3. Both retain the final boss. All maps are available immediately. Records are separated by map and difficulty; older records are treated as Normal. Older checkpoints default to Normal difficulty and First targeting. Settings and checkpoint format remain schema 1.
+The First Stand and Crossroads use the original ten waves. Serpentine adds runners starting at wave 3; Citadel adds tanks starting at wave 3. Switchback adds Guards from wave 3 (one in wave 3, increasing to eight in wave 10). All retain the final boss. All maps are available immediately. Records are separated by map and difficulty; older records are treated as Normal. Older checkpoints default to Normal difficulty and First targeting. Settings and checkpoint format remain schema 1.
 
 ## Wave Definitions (Original Maps)
 
@@ -201,12 +204,14 @@ Simple_TowerDefense/
 │   │   ├── level_01.json
 │   │   ├── level_02.json
 │   │   ├── level_03.json
-│   │   └── level_04.json
+│   │   ├── level_04.json
+│   │   └── level_05.json
 │   ├── enemies.json
 │   ├── towers.json
 │   ├── waves.json
 │   ├── waves_level_03.json
-│   └── waves_level_04.json
+│   ├── waves_level_04.json
+│   └── waves_level_05.json
 ├── src/simple_tower_defense/
 │   ├── core/
 │   │   ├── difficulty.py
@@ -237,7 +242,8 @@ Simple_TowerDefense/
 │   ├── conftest.py
 │   ├── test_persistence.py
 │   ├── test_difficulty.py
-│   └── test_resources.py (plus existing test modules)
+│   ├── test_resources.py
+│   └── test_content_expansion.py (plus existing test modules)
 ├── tools/
 │   ├── build_release.py
 │   ├── release_launcher.py
@@ -254,7 +260,7 @@ Simple_TowerDefense/
 
 ## Configuration
 
-- `data/maps/level_01.json` through `level_04.json`: battlefields and starting resources.
+- `data/maps/level_01.json` through `level_05.json`: battlefields and starting resources.
 - `data/towers.json`: tower statistics and special effects.
 - `data/enemies.json`: enemy archetypes.
 - `data/waves.json` and `data/waves_level_*.json`: wave composition and spawn intervals.
@@ -286,7 +292,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Expected total: 92 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Expected total: 98 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -305,17 +311,17 @@ python -m pytest -v
 python tools/build_release.py
 ```
 
-PyInstaller 6.22.3 creates a one-directory application with a windowed launcher, icon and Windows version metadata. The build bundles assets and data, launches the frozen application from a temporary working directory with isolated save storage, loads and renders all four maps, decodes PNG/WAV resources and checks checkpoint save/restore. A successful smoke test produces the release ZIP and SHA-256 checksum in `release/`. Intermediate files are under `build/release/`; these directories are ignored by Git. The smoke test does not replace interactive gameplay, real audio hardware or clean-machine testing.
+PyInstaller 6.22.3 creates a one-directory application with a windowed launcher, icon and Windows version metadata. The build bundles assets and data, launches the frozen application from a temporary working directory with isolated save storage, loads and renders all five maps, decodes PNG/WAV resources and checks checkpoint save/restore. A successful smoke test produces the release ZIP and SHA-256 checksum in `release/`. Intermediate files are under `build/release/`; these directories are ignored by Git. The smoke test does not replace interactive gameplay, real audio hardware or clean-machine testing.
 
-The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v1.0.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
+The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v1.1.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
 
 After merging the release preparation PR and passing CI, run the workflow manually on main. When ready to create the official release draft:
 
 ```powershell
 git switch main
 git pull --ff-only origin main
-git tag -a v1.0.0 -m "Simple Tower Defense v1.0.0"
-git push origin v1.0.0
+git tag -a v1.1.0 -m "Simple Tower Defense v1.1.0"
+git push origin v1.1.0
 ```
 
 The build uses PyInstaller's frozen resource directory for read-only assets and the existing user data directory for saves. No changes to the checkpoint schema are required. See `RELEASE_NOTES.md` and `THIRD_PARTY_NOTICES.md`.
@@ -338,6 +344,8 @@ Create a feature branch from main, implement changes and tests, validate locally
 - Phase 6.4: Checkpoints, persistent preferences and level records.
 - Phase 6.5: Difficulty profiles, additional levels, targeting and records screen.
 - Phase 6.6: Windows packaging, build automation and release preparation.
+- v1.1.0: Rapid and Mortar towers, Guard enemies and Switchback.
+- Planned v1.2.0: Endless survival mode.
 
 ## Known Limitations
 
@@ -353,6 +361,14 @@ Create a feature branch from main, implement changes and tests, validate locally
 - Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
+
+### 1.1.0
+
+- Added Rapid and Mortar towers, Guard enemies, and Switchback with ten unique waves.
+- Added five PNG sprites and two firing sounds.
+- Expanded sidebar and keyboard selection to seven towers.
+- Retained schema 1 checkpoint compatibility; expanded packaged smoke test to five maps.
+- Added six regression tests and updated release metadata.
 
 ### 1.0.0
 
