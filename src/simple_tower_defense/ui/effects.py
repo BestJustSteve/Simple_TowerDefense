@@ -77,9 +77,29 @@ class Effects:
                 screen.blit(image, image.get_rect(center=center))
             elif effect.kind == "arc" and effect.end is not None:
                 delta = effect.end - pos
+                distance = delta.length()
+
+                if distance <= 0.0001:
+                    pygame.draw.circle(screen, color, pos, 3)
+                    continue
+
                 normal = pygame.Vector2(-delta.y, delta.x)
-                if normal.length_squared():
-                    normal.scale_to_length(7)
+                normal *= 7.0 / distance
+
+                points = [
+                    pos,
+                    pos + delta * 0.33 + normal,
+                    pos + delta * 0.66 - normal,
+                    effect.end,
+                ]
+
+                pygame.draw.lines(
+                    screen,
+                    color,
+                    False,
+                    points,
+                    2,
+                )
                 points = [pos, pos + delta * 0.33 + normal, pos + delta * 0.66 - normal, effect.end]
                 pygame.draw.lines(screen, color, False, points, 2)
             elif effect.kind == "ring":

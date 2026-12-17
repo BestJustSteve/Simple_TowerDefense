@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import difficulty
+from simple_tower_defense.core import difficulty, endless
 from simple_tower_defense.entities.tower import TARGETING
 
 
@@ -68,6 +68,7 @@ def capture(game):
     return {
         "map": game.current_map.name,
         "difficulty": game.difficulty,
+        "game_mode": game.game_mode,
         "gold": game.gold,
         "lives": game.lives,
         "wave": game.wave,
@@ -96,16 +97,22 @@ def restore(game, data):
 
     try:
         mode = data.get("difficulty", "Normal")
+        game_mode = data.get("game_mode", "Classic")
+        if game_mode not in endless.MODES:
+            return False
         if data["map"] not in difficulty.LEVELS or mode not in difficulty.PROFILES:
             return False
         path = settings.MAPS_DIRECTORY / data["map"]
         board = GameMap(path)
+        max_wave = (
+            endless.MAX_WAVE
+            if game_mode == "Endless"
+            else len(load_waves(difficulty.wave_path(path), game.enemy_types))
+        )
         if not (
             integer(data["gold"], 0, 10**9)
             and integer(data["lives"], 1, difficulty.resources(board, mode)[1])
-            and integer(
-                data["wave"], 1, len(load_waves(difficulty.wave_path(path), game.enemy_types))
-            )
+            and integer(data["wave"], 1, max_wave)
             and integer(data["kills"], 0, 10**9)
             and isinstance(data["towers"], list)
         ):
@@ -133,7 +140,7 @@ def restore(game, data):
                 tower.upgrade(tower.upgrade_cost)
     except (KeyError, TypeError, ValueError, OSError):
         return False
-    game.reset_level(path, mode)
+    game.reset_level(path, mode, game_mode)
     game.placement = placement
     game.gold = data["gold"]
     game.lives = data["lives"]
@@ -171,9 +178,7 @@ def record_result(store, game):
     levels = records.get("levels")
     if not isinstance(levels, dict):
         levels = {}
-    key = game.current_map.name
-    if game.difficulty != "Normal":
-        key += f":{game.difficulty}"
+    key = endless.record_key(game.current_map.name, game.difficulty, game.game_mode)
     previous = levels.get(key)
     if not isinstance(previous, dict):
         previous = {}

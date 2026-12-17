@@ -34,6 +34,15 @@ def smoke_test() -> None:
                 raise RuntimeError("Checkpoint write failed.")
             if not game.continue_game():
                 raise RuntimeError("Checkpoint restore failed.")
+            game.reset_level(settings.DEFAULT_MAP, "Normal", "Endless")
+            game.wave = 11
+            if not game.save_checkpoint() or not game.continue_game():
+                raise RuntimeError("Endless checkpoint failed.")
+            if game.game_mode != "Endless" or game.wave != 11:
+                raise RuntimeError("Endless checkpoint mismatch.")
+            game.start_wave()
+            if not game.spawner.is_active:
+                raise RuntimeError("Endless wave failed to start.")
         finally:
             pygame.quit()
 
