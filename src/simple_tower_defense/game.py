@@ -13,6 +13,7 @@ from simple_tower_defense.entities.tower import Tower
 from simple_tower_defense.systems.placement import TowerPlacement
 from simple_tower_defense.systems.spawner import EnemySpawner
 from simple_tower_defense.ui.audio import Audio
+from simple_tower_defense.ui.editor import Editor
 from simple_tower_defense.ui.effects import Effects
 from simple_tower_defense.ui.menu import Menu, Screen
 from simple_tower_defense.ui.sprites import draw_terrain
@@ -34,6 +35,7 @@ class Game:
         self.screen_state = Screen.PLAYING
         self.reset_level(settings.DEFAULT_MAP)
         self.store = persistence.Store()
+        self.editor = Editor(self)
         self.save_message = ""
         persistence.load_preferences(self, self.store.read("preferences"))
 
@@ -188,6 +190,8 @@ class Game:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
+            elif self.screen_state == Screen.EDITOR:
+                self.editor.handle(event)
             elif self.screen_state != Screen.PLAYING:
                 self.menu.handle(event)
             elif event.type == pygame.KEYDOWN and event.key in (pygame.K_ESCAPE, pygame.K_p):
@@ -446,6 +450,10 @@ class Game:
             preview.draw(self.screen)
 
     def render(self):
+        if self.screen_state == Screen.EDITOR:
+            self.editor.draw()
+            pygame.display.flip()
+            return
         self.screen.fill(settings.BACKGROUND_COLOR)
         draw_terrain(self.screen, self.game_map)
         self.screen.set_clip(pygame.Rect(0, 80, settings.MAP_WIDTH, settings.MAP_HEIGHT))

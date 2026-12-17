@@ -1,18 +1,18 @@
-# Simple Tower Defense v1.3.0 — Campaign Progression
+# Simple Tower Defense v1.4.0 — Custom Map Editor
 
-## Highlights
+Design your own battlefields with a graphical waypoint editor. Name maps, set starting resources, save and load designs, share JSON files, and play custom maps in Classic or Endless mode.
 
-- New Campaign mode: five sequential battlefields and seven progressively unlocked towers.
-- Earn one to three stars per victory based on remaining lives. Best ratings determine XP and player level.
-- Independent Campaign records, campaign map summaries, and wave-boundary checkpoints.
-- Classic and Endless remain unrestricted; existing checkpoints and preferences are preserved by design.
-- Eleven new regression tests and campaign coverage in the packaged smoke test.
-- Retains the v1.2.0 lightning arc rendering fix.
+- Validated orthogonal routes on a 26 × 16 battlefield.
+- Local map library with immutable content-derived identifiers.
+- Import JSON maps and export saved files by copying them.
+- Custom checkpoints retain the exact saved map revision.
+- Existing built-in modes, Campaign unlocks and lightning fix remain unchanged.
+- Sixteen additional regression cases and extended packaged smoke testing.
 
-## Download and play
+## Windows installation
 
-Download `Simple_TowerDefense_v1.3.0_Windows_x64.zip` and `SHA256SUMS.txt` from GitHub Releases, verify the SHA-256 hash, extract the full folder, and launch `SimpleTowerDefense.exe`. Windows x64; no Python installation needed. The executable is unsigned.
+Extract the complete Windows x64 ZIP and run SimpleTowerDefense.exe. Keep _internal alongside the executable. Verify SHA256SUMS.txt. Back up the existing local save directory before upgrading.
 
-## Compatibility and limitations
+## Limitations
 
-All three modes share a single wave-boundary checkpoint slot. Campaign data is stored alongside other records, with separate keys. Older versions cannot restore Campaign checkpoints. XP is derived from best stage ratings; repeat victories do not farm XP. Difficulty and unlock pacing require playtesting. Publish only after source tests, Windows build, smoke tests, manual validation and license review succeed.
+Custom maps have one non-intersecting path and use existing wave rules. Campaign remains limited to built-in maps. Custom records are stored locally but not shown in the existing Records screen. The executable is unsigned. Publish only after local and CI validation.

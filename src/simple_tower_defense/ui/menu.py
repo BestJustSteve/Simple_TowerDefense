@@ -10,6 +10,7 @@ from simple_tower_defense.core import campaign, difficulty, endless
 
 class Screen(Enum):
     MAIN = auto()
+    EDITOR = auto()
     LEVELS = auto()
     MODE = auto()
     DIFFICULTY = auto()
@@ -89,6 +90,7 @@ class Menu:
             return [
                 ("Continue", g.continue_game),
                 ("New Game", lambda: self.go(Screen.MODE)),
+                ("Map Editor", lambda: self.go(Screen.EDITOR)),
                 ("Settings", self.open_settings),
                 ("Records", lambda: self.go(Screen.RECORDS)),
                 ("Quit", self.quit),
