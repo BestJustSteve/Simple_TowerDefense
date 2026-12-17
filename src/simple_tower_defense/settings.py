@@ -3,8 +3,10 @@
 from pathlib import Path
 from typing import Final
 
+from simple_tower_defense.resources import resource_root
+
 TITLE: Final[str] = "Simple Tower Defense"
-VERSION: Final[str] = "0.9.0"
+VERSION: Final[str] = "1.0.0"
 SCREEN_WIDTH: Final[int] = 1280
 SCREEN_HEIGHT: Final[int] = 720
 FPS: Final[int] = 60
@@ -24,7 +26,7 @@ TEXT_COLOR = (235, 235, 235)
 GOLD_COLOR = (255, 215, 0)
 STARTING_GOLD: Final[int] = 250
 STARTING_LIVES: Final[int] = 20
-PROJECT_ROOT: Final[Path] = Path(__file__).resolve().parents[2]
+PROJECT_ROOT: Final[Path] = resource_root()
 ASSETS_DIRECTORY = PROJECT_ROOT / "assets"
 DATA_DIRECTORY = PROJECT_ROOT / "data"
 MAPS_DIRECTORY = DATA_DIRECTORY / "maps"

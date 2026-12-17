@@ -40,3 +40,8 @@ logs/
 test-results.xml
 coverage.xml
 .coverage.*
+
+# Release build output
+/build/
+/dist/
+/release/
