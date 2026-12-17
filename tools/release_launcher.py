@@ -1,0 +1,60 @@
+"""Frozen application entry point and isolated packaged smoke test."""
+
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+
+def smoke_test() -> None:
+    """Load all maps and verify packaged graphics and audio."""
+    os.environ["SDL_VIDEODRIVER"] = "dummy"
+    os.environ["SDL_AUDIODRIVER"] = "dummy"
+    with tempfile.TemporaryDirectory() as directory:
+        os.environ["SIMPLE_TOWER_DEFENSE_SAVE_DIR"] = directory
+        import pygame
+
+        from simple_tower_defense import settings
+        from simple_tower_defense.game import Game
+
+        try:
+            game = Game()
+            for index in range(1, 5):
+                game.reset_level(settings.MAPS_DIRECTORY / f"level_{index:02}.json")
+                game.render()
+            images = list((settings.ASSETS_DIRECTORY / "images").glob("*.png"))
+            sounds = list((settings.ASSETS_DIRECTORY / "sounds").glob("*.wav"))
+            if len(images) < 25 or len(sounds) < 15:
+                raise RuntimeError("Missing packaged artwork or audio.")
+            for image in images:
+                pygame.image.load(str(image))
+            for sound in sounds:
+                pygame.mixer.Sound(str(sound))
+            if not game.save_checkpoint():
+                raise RuntimeError("Checkpoint write failed.")
+            if not game.continue_game():
+                raise RuntimeError("Checkpoint restore failed.")
+        finally:
+            pygame.quit()
+
+
+def main() -> None:
+    if len(sys.argv) == 3 and sys.argv[1] == "--smoke-test":
+        result = Path(sys.argv[2])
+        smoke_test()
+        result.write_text("OK", encoding="utf-8")
+        return
+    import pygame
+
+    from simple_tower_defense import settings
+    from simple_tower_defense.game import Game
+
+    game = Game()
+    icon = settings.ASSETS_DIRECTORY / "images" / "app_icon.png"
+    if icon.is_file():
+        pygame.display.set_icon(pygame.image.load(str(icon)))
+    game.run()
+
+
+if __name__ == "__main__":
+    main()

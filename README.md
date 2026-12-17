@@ -3,15 +3,15 @@
 [![Continuous Integration](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![Pygame](https://img.shields.io/badge/Pygame-2.6.1-green)
-![Version](https://img.shields.io/badge/Version-0.9.0-orange)
+![Version](https://img.shields.io/badge/Version-1.0.0-orange)
 
 A modular 2D tower defense strategy game built with Python and Pygame. Defend a battlefield, purchase and upgrade towers, and survive ten waves of enemies. The project emphasizes configuration-driven mechanics, object-oriented design, and automated testing.
 
 ## Development Status
 
-- Version: 0.9.0
-- Phase: 6.5 — Difficulty and Levels
-- Status: Playable prototype; balance and presentation are still under development.
+- Version: 1.0.0
+- Phase: 6.6 — Packaging and Release
+- Status: First release candidate; publish only after packaged Windows validation and license review.
 
 ## Features
 
@@ -37,7 +37,20 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 - Original sound effects, looping menu and battle music, result jingles and persistent volume controls.
 - Single-slot checkpoints, automatic saves, persistent preferences and per-level records.
 
-## Installation
+## Download and Play (Windows x64)
+
+Once published, obtain `Simple_TowerDefense_v1.0.0_Windows_x64.zip` and `SHA256SUMS.txt` from the [GitHub Releases page](https://github.com/BestJustSteve/Simple_TowerDefense/releases). No Python installation is required. Extract the entire ZIP, open the `SimpleTowerDefense` folder, and double-click `SimpleTowerDefense.exe`. Keep `_internal` alongside the executable. The executable is unsigned; Windows may show a reputation warning. Verify the origin and checksum before running.
+
+From PowerShell in the download directory:
+
+```powershell
+Get-FileHash .\Simple_TowerDefense_v1.0.0_Windows_x64.zip -Algorithm SHA256
+Get-Content .\SHA256SUMS.txt
+```
+
+Compare the complete hash values (case-insensitive). A matching hash detects corruption relative to the published checksum; it is not a digital signature. Existing local saves remain outside the application folder.
+
+## Installation from Source
 
 Prerequisites: Python 3.12, Git, and optionally Visual Studio Code.
 
@@ -177,6 +190,7 @@ The First Stand and Crossroads use the original ten waves. Serpentine adds runne
 ```text
 Simple_TowerDefense/
 ├── .github/
+│   ├── workflows/release.yml
 │   ├── workflows/ci.yml
 │   └── dependabot.yml
 ├── assets/
@@ -213,6 +227,7 @@ Simple_TowerDefense/
 │   │   ├── effects.py
 │   │   └── audio.py
 │   ├── game.py
+│   ├── resources.py
 │   └── settings.py
 ├── tests/
 │   ├── test_ui.py
@@ -221,11 +236,19 @@ Simple_TowerDefense/
 │   ├── test_audio.py
 │   ├── conftest.py
 │   ├── test_persistence.py
-│   └── test_difficulty.py (plus existing test modules)
+│   ├── test_difficulty.py
+│   └── test_resources.py (plus existing test modules)
+├── tools/
+│   ├── build_release.py
+│   ├── release_launcher.py
+│   └── version_info.txt
 ├── .gitignore
 ├── main.py
 ├── pyproject.toml
 ├── requirements.txt
+├── requirements-build.txt
+├── RELEASE_NOTES.md
+├── THIRD_PARTY_NOTICES.md
 └── README.md
 ```
 
@@ -263,11 +286,39 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Expected total: 90 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Expected total: 92 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
 GitHub Actions validates Python 3.12 on Windows and Ubuntu on pushes, pull requests to main and manual dispatch. It checks dependencies, linting, formatting, tests, coverage and package imports. SDL dummy drivers support headless testing. Dependabot proposes dependency and workflow updates for review.
+
+## Building a Windows Release
+
+Use Windows x64 with Python 3.12 x64 and an activated development environment.
+
+```powershell
+python -m pip install -e ".[dev]" -r requirements-build.txt
+python -m pip check
+python -m ruff check .
+python -m ruff format . --check
+python -m pytest -v
+python tools/build_release.py
+```
+
+PyInstaller 6.22.3 creates a one-directory application with a windowed launcher, icon and Windows version metadata. The build bundles assets and data, launches the frozen application from a temporary working directory with isolated save storage, loads and renders all four maps, decodes PNG/WAV resources and checks checkpoint save/restore. A successful smoke test produces the release ZIP and SHA-256 checksum in `release/`. Intermediate files are under `build/release/`; these directories are ignored by Git. The smoke test does not replace interactive gameplay, real audio hardware or clean-machine testing.
+
+The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v1.0.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
+
+After merging the release preparation PR and passing CI, run the workflow manually on main. When ready to create the official release draft:
+
+```powershell
+git switch main
+git pull --ff-only origin main
+git tag -a v1.0.0 -m "Simple Tower Defense v1.0.0"
+git push origin v1.0.0
+```
+
+The build uses PyInstaller's frozen resource directory for read-only assets and the existing user data directory for saves. No changes to the checkpoint schema are required. See `RELEASE_NOTES.md` and `THIRD_PARTY_NOTICES.md`.
 
 ## Development Workflow
 
@@ -286,7 +337,7 @@ Create a feature branch from main, implement changes and tests, validate locally
 - Phase 6.3: Original audio and volume controls.
 - Phase 6.4: Checkpoints, persistent preferences and level records.
 - Phase 6.5: Difficulty profiles, additional levels, targeting and records screen.
-- Phase 6.6 (planned): Packaging and release.
+- Phase 6.6: Windows packaging, build automation and release preparation.
 
 ## Known Limitations
 
@@ -296,11 +347,20 @@ Create a feature branch from main, implement changes and tests, validate locally
 - Menus use mouse navigation with Escape for back/resume.
 - Game balance has not been extensively playtested.
 - Walking motion uses sprite bobbing rather than individual frame artwork.
-- Configuration files depend on the source repository layout.
+- Source and packaged layouts are supported; public binaries target Windows x64 only.
+- The executable is unsigned; no installer or automatic updater is included.
 - Targeting assumes a shared enemy path.
 - Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
+
+### 1.0.0
+
+- Added Windows x64 standalone packaging, icon and version metadata.
+- Added resource path resolution for frozen applications.
+- Added packaged smoke tests, ZIP creation and SHA-256 checksums.
+- Added manual and tag-triggered release automation with draft publication.
+- Added two automated resource path tests.
 
 ### 0.9.0
 
@@ -362,4 +422,4 @@ Create a feature branch from main, implement changes and tests, validate locally
 
 ## License
 
-A project license has not yet been selected.
+A project license has not yet been selected. Public availability of the repository does not grant an open-source license. The owner should explicitly select a project license before public release. Third-party components retain their own licenses; see `THIRD_PARTY_NOTICES.md`. Verify all required notices and corresponding-source obligations before distributing binaries.
