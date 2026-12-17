@@ -18,7 +18,7 @@ def enemy_at(x=0, **kwargs):
 
 
 def test_tower_types():
-    assert len(load_tower_configs(settings.TOWERS_CONFIG)) == 5
+    assert len(load_tower_configs(settings.TOWERS_CONFIG)) == 7
 
 
 def test_upgrade_and_refund():

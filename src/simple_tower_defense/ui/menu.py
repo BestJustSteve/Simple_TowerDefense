@@ -175,7 +175,7 @@ class Menu:
                     label = f"{mode}: {status} | W {record.get('waves', 0)}"
                     score = f"Gold {record.get('winning_gold', 0)} | Kills {record.get('kills', 0)}"
                     x = 35 + j * 310
-                    y = 370 + i * 78
+                    y = 350 + i * 66
                     g.draw_text(name, (x, y), small=True)
                     g.draw_text(label, (x, y + 20), small=True)
                     g.draw_text(score, (x, y + 40), small=True)

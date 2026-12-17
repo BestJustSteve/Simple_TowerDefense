@@ -54,7 +54,7 @@ class Effects:
         config = projectile.config
         kind = config.id if config else "arrow"
         color = config.color if config else (255, 220, 100)
-        if kind == "cannon":
+        if config and config.splash_radius > 0:
             self.add("ring", hits[0][0], color, 0.45, config.splash_radius)
         if kind == "lightning":
             for first, second in zip(hits[:-1], hits[1:], strict=True):

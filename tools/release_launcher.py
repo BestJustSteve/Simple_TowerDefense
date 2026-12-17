@@ -19,12 +19,12 @@ def smoke_test() -> None:
 
         try:
             game = Game()
-            for index in range(1, 5):
+            for index in range(1, 6):
                 game.reset_level(settings.MAPS_DIRECTORY / f"level_{index:02}.json")
                 game.render()
             images = list((settings.ASSETS_DIRECTORY / "images").glob("*.png"))
             sounds = list((settings.ASSETS_DIRECTORY / "sounds").glob("*.wav"))
-            if len(images) < 25 or len(sounds) < 15:
+            if len(images) < 31 or len(sounds) < 17:
                 raise RuntimeError("Missing packaged artwork or audio.")
             for image in images:
                 pygame.image.load(str(image))

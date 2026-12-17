@@ -14,6 +14,7 @@ LEVELS = {
     "level_02.json": "Crossroads",
     "level_03.json": "Serpentine",
     "level_04.json": "Citadel",
+    "level_05.json": "Switchback",
 }
 
 
@@ -35,6 +36,6 @@ def scale_enemies(enemies, mode):
 
 
 def wave_path(map_path):
-    if map_path.name in ("level_03.json", "level_04.json"):
+    if map_path.name in ("level_03.json", "level_04.json", "level_05.json"):
         return settings.DATA_DIRECTORY / f"waves_{map_path.stem}.json"
     return settings.WAVES_CONFIG
