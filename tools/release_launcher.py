@@ -54,6 +54,17 @@ def smoke_test() -> None:
             game.editor.play("Classic")
             if not game.save_checkpoint() or not game.continue_game():
                 raise RuntimeError("Custom map checkpoint failed.")
+            game.select_tower_type("arrow")
+            if not game.purchase_tower((0, 0)):
+                raise RuntimeError("Statistics smoke tower purchase failed.")
+            if not game.save_checkpoint() or not game.continue_game():
+                raise RuntimeError("Statistics checkpoint failed.")
+            if game.run_statistics["counts"]["built"] != 1:
+                raise RuntimeError("Statistics checkpoint mismatch.")
+            if not game.finish_statistics():
+                raise RuntimeError("Statistics persistence failed.")
+            game.statistics_screen.open()
+            game.render()
             game.render()
         finally:
             pygame.quit()

@@ -3,7 +3,7 @@
 import pygame
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import custom_maps
+from simple_tower_defense.core import custom_maps, statistics
 
 
 class Editor:
@@ -33,6 +33,7 @@ class Editor:
     def save(self):
         path = custom_maps.save_map(self.directory, self.data())
         self.message = "Saved: " + self.name
+        self.achievement_notice()
         return path
 
     def load(self):
@@ -57,6 +58,16 @@ class Editor:
             except (OSError, ValueError):
                 bad += 1
         self.message = f"Imported {good}; rejected {bad}. Use Next saved map."
+        self.achievement_notice()
+
+    def achievement_notice(self):
+        try:
+            earned = statistics.refresh(self.game.store, len(custom_maps.library(self.directory)))
+        except (OSError, ValueError) as error:
+            self.message = str(error)
+            return
+        if earned:
+            self.message += " | Unlocked: " + statistics.titles(earned)
 
     def play(self, mode):
         path = self.save()
