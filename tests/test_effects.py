@@ -1,5 +1,8 @@
 """Tests for simulation-time visual effects."""
 
+import pygame
+import pytest
+
 from simple_tower_defense.entities.enemy import Enemy
 from simple_tower_defense.entities.projectile import Projectile
 from simple_tower_defense.ui.effects import Effects
@@ -45,3 +48,31 @@ def test_cancelled_projectile_has_no_hits():
     enemy.take_damage(100)
     projectile.update(1.0)
     assert not projectile.visual_hits
+
+
+@pytest.mark.parametrize(
+    "end_position",
+    [
+        (100.0, 100.0),
+        (100.000000001, 100.0),
+        (100.0, 100.000000001),
+        (150.0, 100.0),
+    ],
+)
+def test_lightning_arc_rendering(end_position):
+    """Lightning arcs must render safely at any tested distance."""
+    effects = Effects()
+
+    effects.add(
+        "arc",
+        position=(100.0, 100.0),
+        color=(220, 190, 255),
+        duration=0.2,
+        end=end_position,
+    )
+
+    screen = pygame.Surface((200, 200))
+
+    effects.draw(screen, None)
+
+    assert len(effects.items) == 1
