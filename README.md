@@ -10,8 +10,8 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 ## Development Status
 
 - Version: 1.5.0
-- Milestone: v1.5.0 — Achievements and Detailed Statistics
-- Status: Achievements and statistics release candidate; publish only after packaged Windows validation and license review.
+- Milestone: Phase 7.1 — Architecture Refactoring (v2.0.0 development)
+- Status: Unreleased development work based on v1.5.0. The package and Windows build metadata remain at 1.5.0 until the final v2.0.0 release milestone. Do not tag or publish intermediate development builds.
 
 ## Features
 
@@ -256,6 +256,21 @@ The First Stand and Crossroads use the original ten waves. Serpentine adds runne
 | 9 | 18 | 15 | 8 | 4 | 0 |
 | 10 | 20 | 15 | 10 | 5 | 1 |
 
+## Architecture (Phase 7.1)
+
+`Game` remains the application facade and owner of the current session state. Its existing callable methods are inherited from three narrowly scoped mixins rather than duplicated or rewritten. This is an incremental extraction, not a fully independent simulation engine: the mixins still use the shared `Game` state and are not intended to be instantiated on their own.
+
+| Module | Responsibility |
+|---|---|
+| `game.py` | Initialization, session reset, event dispatch, checkpoint coordination, result recording and main loop |
+| `systems/combat.py` | Wave start, enemy/tower/projectile updates, enemy resolution and wave completion |
+| `systems/tower_actions.py` | Selection, unlock restrictions, construction, upgrades and selling |
+| `ui/battlefield_renderer.py` | HUD, sidebar, placement preview and frame rendering |
+| `core/persistence.py` | Existing save, restore and record logic (unchanged) |
+| `ui/menu.py` | Existing navigation and menu rendering (unchanged) |
+
+The simulation sequence remains effects → enemies → towers → projectiles → enemy resolution → wave resolution. Results, statistics and checkpoint cleanup remain coordinated by `Game`. No changes are intended to gameplay, resource paths, save schemas, graphics, audio, balance or previously corrected lightning and custom-map behavior. Existing tests remain regression requirements.
+
 ## Project Structure
 
 ```text
@@ -296,9 +311,12 @@ Simple_TowerDefense/
 │   │   ├── projectile.py
 │   │   └── tower.py
 │   ├── systems/
+│   │   ├── combat.py
+│   │   ├── tower_actions.py
 │   │   ├── placement.py
 │   │   └── spawner.py
 │   ├── ui/
+│   │   ├── battlefield_renderer.py
 │   │   ├── menu.py
 │   │   ├── editor.py
 │   │   ├── statistics_screen.py
@@ -319,7 +337,8 @@ Simple_TowerDefense/
 │   ├── test_resources.py
 │   ├── test_content_expansion.py
 │   ├── test_statistics.py
-│   └── test_statistics_integration.py (plus existing test modules)
+│   ├── test_statistics_integration.py
+│   └── test_game_architecture.py (plus existing test modules)
 ├── tools/
 │   ├── build_release.py
 │   ├── release_launcher.py
@@ -368,7 +387,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Expected total: 154 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Expected total: 158 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -391,20 +410,13 @@ PyInstaller 6.22.3 creates a one-directory application with a windowed launcher,
 
 The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v1.5.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
 
-After merging the release preparation PR and passing CI, run the workflow manually on main. When ready to create the official release draft:
-
-```powershell
-git switch main
-git pull --ff-only origin main
-git tag -a v1.5.0 -m "Simple Tower Defense v1.5.0"
-git push origin v1.5.0
-```
+The preceding workflow and release metadata still describe v1.5.0. For Phase 7.1, local builds are development-only smoke tests. Do not recreate the v1.5.0 tag or create a v2.0.0 tag until the final release preparation milestone updates all version metadata and validates the complete product.
 
 The build uses PyInstaller's frozen resource directory for read-only assets and the existing user data directory for saves. No changes to the checkpoint schema are required. See `RELEASE_NOTES.md` and `THIRD_PARTY_NOTICES.md`.
 
 ## Development Workflow
 
-Create a feature branch from main, implement changes and tests, validate locally, update documentation, commit and push, open a pull request, verify CI, then merge and synchronize main.
+For the v2.0.0 development cycle, use `development/v2.0.0` as an integration branch based on the published v1.5.0 baseline. Create short-lived feature branches from it; validate locally, commit and push, open a pull request targeting the integration branch, verify push CI and merge. The existing pull-request workflow targets main, so integration-branch PRs rely on push CI unless workflow filters are explicitly expanded later. Keep main stable until final release preparation.
 
 ## Development Roadmap
 
@@ -425,7 +437,10 @@ Create a feature branch from main, implement changes and tests, validate locally
 - v1.3.0: Campaign progression and unlockables.
 - v1.4.0: Custom map editor.
 - v1.5.0: Achievements and detailed statistics.
-- Planned v2.0.0: Major gameplay and graphical expansion.
+- Phase 7.1 (unreleased): Architecture refactoring and technical debt.
+- Planned Phase 7.2: Graphical overhaul.
+- Planned Phase 7.3: Responsive UI and resolution settings.
+- Planned Phases 7.4–7.10: Advanced towers, enemies, multiple paths, wave editor, performance/balance, migrations and release.
 
 ## Known Limitations
 
@@ -449,6 +464,13 @@ Create a feature branch from main, implement changes and tests, validate locally
 - Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
+
+### Unreleased — Phase 7.1
+
+- Extracted 19 existing Game methods into combat, tower-action and battlefield-renderer mixins.
+- Preserved Game method signatures and bodies, shared session state, simulation order and existing persistence.
+- Added four architecture regression tests.
+- Kept version metadata at 1.5.0 during v2.0.0 development.
 
 ### 1.5.0
 
