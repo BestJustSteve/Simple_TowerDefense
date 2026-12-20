@@ -10,10 +10,16 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 ## Development Status
 
 - Version: 1.5.0
-- Milestone: Phase 7.1 — Architecture Refactoring (v2.0.0 development)
+- Milestone: Phase 7.3 — Responsive UI and Resolution Settings (v2.0.0 development)
 - Status: Unreleased development work based on v1.5.0. The package and Windows build metadata remain at 1.5.0 until the final v2.0.0 release milestone. Do not tag or publish intermediate development builds.
 
 ## Features
+
+- Resizable window, aspect-ratio-preserving fullscreen and selectable window resolutions.
+- Resolution-independent input for gameplay, menus, the map editor and statistics dashboard, with persistent display preferences.
+
+- Refreshed original pixel artwork for meadow and dirt terrain, route endpoints, all seven tower bases and turrets, and all six enemy types.
+- Cached route shoulders, translucent contact shadows and three-state button styling shared by the battlefield and standard menus.
 
 - Seventeen persistent achievements, lifetime and per-tower statistics, and paged custom-map records.
 
@@ -40,6 +46,26 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 
 - Original sound effects, looping menu and battle music, result jingles and persistent volume controls.
 - Single-slot checkpoints, automatic saves, persistent preferences and per-level records.
+
+## Graphical Overhaul (Phase 7.2)
+
+Phase 7.2 replaces the existing 30 gameplay PNGs in place, preserving their names and native dimensions (40×40 terrain/tower art and 32×32 enemies). The application icon and audio files are unchanged. The original muted meadow, packed-earth route and metal turret artwork uses distinct accent colors and silhouettes to make unit classes easier to identify.
+
+Exposed road edges are shaded; connected road tiles remain open, including the map entry and exit. Towers and enemies receive cached translucent contact shadows. Turret rotation, recoil, walking bob, existing health bars, range indicators and combat effects are retained. If sprites cannot load, the existing geometric entity fallback and map colors are still available.
+
+Buttons using the shared `Game.draw_button` API have distinct normal, selected and disabled colors. Button coordinates, labels, keyboard shortcuts, menu navigation and click handling are unchanged. Long text is clipped to its button instead of overflowing. The custom map editor and statistics screen retain their own existing layouts, which now scale with the rest of the game in Phase 7.3. No new save fields, dependencies, tower or enemy types, or gameplay balance changes are introduced.
+
+## Responsive UI and Display Settings (Phase 7.3)
+
+The game renders to a fixed logical 1280×720 canvas. The display controller scales that canvas to the largest centered viewport that fits the actual window while preserving its 16:9 aspect ratio. Non-16:9 windows have black bars; clicks in those bars are ignored. The battlefield remains 26×16 tiles and all positions, tower ranges, paths, HUD layout and simulation rules remain in logical coordinates. This is whole-frame scaling, not independent widget reflow or higher-resolution sprite artwork.
+
+From **Settings**, click **Display** to toggle between Windowed and Fullscreen, or click **Resolution** to cycle window sizes. F11 and F10 provide the same actions on any screen. Fullscreen uses the desktop display mode. Switching back restores the remembered window size; using F10 in fullscreen returns to windowed mode. Drag the window edges to choose a custom size. Window-size presets are 960×540, 1280×720, 1600×900 and 1920×1080; oversized requests are fitted to the primary desktop and duplicates are removed. The Settings menu uses compact button spacing to accommodate the additional controls.
+
+Mouse events and hover positions are converted from physical window coordinates to logical game coordinates. Existing handlers receive the same coordinate system they used before Phase 7.3. The renderer presents the battlefield, editor and statistics dashboard through the same display controller.
+
+The existing schema-1 preferences file adds an optional `display` object containing `window_size` and `fullscreen`. Older or invalid display preferences fall back to defaults. Windowed dimensions are saved on normal exit or when settings are saved. If a requested display mode is rejected by SDL, the controller attempts to restore the previous mode and indicates the failure in Settings. The headless dummy display driver intentionally ignores saved fullscreen preferences for smoke tests. No checkpoint schema change or new dependency is required.
+
+Small windows scale text down, and some desktop configurations may cap the available window sizes. Native multi-monitor placement, independent HUD reflow and high-resolution sprites are outside this milestone. Test fullscreen and window resizing on real Windows hardware before merging.
 
 ## Achievements and Statistics
 
@@ -166,17 +192,20 @@ Classic preserves the original ten-wave, map-specific campaign. Endless generate
 | Space | Start wave |
 | P / Escape | Pause or resume; return from menus |
 | F | Cycle simulation speed (1x, 2x, 3x) |
+| F10 | Cycle window resolution (returns to windowed mode) |
+| F11 | Toggle fullscreen |
+| Drag window edge | Resize the window |
 | Window close / Main menu Quit | Exit |
 
 ## Menus and Settings
 
-New Game opens mode selection; Continue restores the last checkpoint. Pause freezes simulation and allows resume, restart (with confirmation), settings or return to the main menu (ending the current run). The result screen offers replay, level selection and the main menu. Settings can toggle FPS display, master volume, music volume, effects volume and mute across application sessions. Speed resets to 1x when starting or restarting a level.
+New Game opens mode selection; Continue restores the last checkpoint. Pause freezes simulation and allows resume, restart (with confirmation), settings or return to the main menu (ending the current run). The result screen offers replay, level selection and the main menu. Settings can toggle FPS display, master volume, music volume, effects volume, mute, display mode and window resolution across application sessions. Speed resets to 1x when starting or restarting a level.
 
 ## Saves and Progression
 
 New Game opens mode selection, followed by the level selection menu. Choosing a mode, battlefield and difficulty or confirming a restart replaces the single checkpoint. The game automatically saves at the beginning of a new run and after each non-final completed wave. Pause and choose Save Checkpoint between waves to preserve recent construction, upgrades and sales. Continue restores the map, gold, lives, next wave, kill count and tower types, locations, levels and targeting priorities, plus difficulty and game mode. Older checkpoints default to Classic. Simulation speed resets to 1x. Active waves cannot be saved; exiting during combat resumes from the previous checkpoint. Completed or failed runs clear the checkpoint and update per-level records. Normal-mode victories are marked in level selection. Records lists all four difficulties separately and includes a Classic/Endless/Campaign selector.
 
-Records track best completed wave count, kills and remaining gold on victory; these are independent bests, not a single combined score. Preferences store FPS visibility, master/music/effects volume and mute. Preferences save when changed in the settings menu and at normal exit.
+Records track best completed wave count, kills and remaining gold on victory; these are independent bests, not a single combined score. Preferences store FPS visibility, master/music/effects volume, mute and optional display mode/window size. Preferences save when changed in the settings menu and at normal exit.
 
 On Windows, files live in `%LOCALAPPDATA%\SimpleTowerDefense`; on Linux, `$XDG_DATA_HOME/SimpleTowerDefense` or `~/.local/share/SimpleTowerDefense`. Set `SIMPLE_TOWER_DEFENSE_SAVE_DIR` to override the location. Files are `checkpoint.json`, `preferences.json`, `records.json` and `statistics.json`. They use schema version 1 and atomic file replacement. Invalid checkpoints are rejected without replacing the live battlefield. Saves are not stored in Git. There is no cloud synchronization or mid-wave serialization.
 
@@ -184,7 +213,8 @@ On Windows, files live in `%LOCALAPPDATA%\SimpleTowerDefense`; on Linux, `$XDG_D
 
 | Setting | Value |
 |---|---|
-| Resolution | 1280 × 720 |
+| Logical resolution | 1280 × 720 |
+| Display | Resizable window; 16:9 viewport; desktop fullscreen |
 | Target FPS | 60 |
 | Grid | 26 × 16 |
 | Tile size | 40 pixels |
@@ -256,7 +286,7 @@ The First Stand and Crossroads use the original ten waves. Serpentine adds runne
 | 9 | 18 | 15 | 8 | 4 | 0 |
 | 10 | 20 | 15 | 10 | 5 | 1 |
 
-## Architecture (Phase 7.1)
+## Architecture (Phases 7.1–7.3)
 
 `Game` remains the application facade and owner of the current session state. Its existing callable methods are inherited from three narrowly scoped mixins rather than duplicated or rewritten. This is an incremental extraction, not a fully independent simulation engine: the mixins still use the shared `Game` state and are not intended to be instantiated on their own.
 
@@ -266,10 +296,13 @@ The First Stand and Crossroads use the original ten waves. Serpentine adds runne
 | `systems/combat.py` | Wave start, enemy/tower/projectile updates, enemy resolution and wave completion |
 | `systems/tower_actions.py` | Selection, unlock restrictions, construction, upgrades and selling |
 | `ui/battlefield_renderer.py` | HUD, sidebar, placement preview and frame rendering |
+| `ui/sprites.py` | Cached terrain art, route shoulders, sprite rotation and contact shadows |
+| `ui/battlefield_style.py` | Shared visual button states and clipping |
+| `ui/display.py` | Window mode, viewport calculation, input mapping and frame presentation |
 | `core/persistence.py` | Existing save, restore and record logic (unchanged) |
-| `ui/menu.py` | Existing navigation and menu rendering (unchanged) |
+| `ui/menu.py` | Navigation, menu rendering and display controls |
 
-The simulation sequence remains effects → enemies → towers → projectiles → enemy resolution → wave resolution. Results, statistics and checkpoint cleanup remain coordinated by `Game`. No changes are intended to gameplay, resource paths, save schemas, graphics, audio, balance or previously corrected lightning and custom-map behavior. Existing tests remain regression requirements.
+The simulation sequence remains effects → enemies → towers → projectiles → enemy resolution → wave resolution. Results, statistics and checkpoint cleanup remain coordinated by `Game`. No changes are intended to gameplay, resource paths, save schemas, audio, balance or previously corrected lightning and custom-map behavior. Phase 7.2 changes artwork and styling; Phase 7.3 adds scaled presentation and optional display preferences without changing checkpoint schemas. Existing tests remain regression requirements.
 
 ## Project Structure
 
@@ -316,6 +349,8 @@ Simple_TowerDefense/
 │   │   ├── placement.py
 │   │   └── spawner.py
 │   ├── ui/
+│   │   ├── display.py
+│   │   ├── battlefield_style.py
 │   │   ├── battlefield_renderer.py
 │   │   ├── menu.py
 │   │   ├── editor.py
@@ -338,7 +373,9 @@ Simple_TowerDefense/
 │   ├── test_content_expansion.py
 │   ├── test_statistics.py
 │   ├── test_statistics_integration.py
-│   └── test_game_architecture.py (plus existing test modules)
+│   ├── test_game_architecture.py
+│   ├── test_battlefield_visuals.py
+│   └── test_display.py (plus existing test modules)
 ├── tools/
 │   ├── build_release.py
 │   ├── release_launcher.py
@@ -387,7 +424,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Expected total: 158 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Expected total: 174 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -410,7 +447,7 @@ PyInstaller 6.22.3 creates a one-directory application with a windowed launcher,
 
 The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v1.5.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
 
-The preceding workflow and release metadata still describe v1.5.0. For Phase 7.1, local builds are development-only smoke tests. Do not recreate the v1.5.0 tag or create a v2.0.0 tag until the final release preparation milestone updates all version metadata and validates the complete product.
+The preceding workflow and release metadata still describe v1.5.0. For Phases 7.1–7.3, local builds are development-only smoke tests. Do not recreate the v1.5.0 tag or create a v2.0.0 tag until the final release preparation milestone updates all version metadata and validates the complete product.
 
 The build uses PyInstaller's frozen resource directory for read-only assets and the existing user data directory for saves. No changes to the checkpoint schema are required. See `RELEASE_NOTES.md` and `THIRD_PARTY_NOTICES.md`.
 
@@ -438,11 +475,13 @@ For the v2.0.0 development cycle, use `development/v2.0.0` as an integration bra
 - v1.4.0: Custom map editor.
 - v1.5.0: Achievements and detailed statistics.
 - Phase 7.1 (unreleased): Architecture refactoring and technical debt.
-- Planned Phase 7.2: Graphical overhaul.
-- Planned Phase 7.3: Responsive UI and resolution settings.
+- Phase 7.2 (unreleased): Graphical overhaul.
+- Phase 7.3 (unreleased): Responsive UI and resolution settings.
 - Planned Phases 7.4–7.10: Advanced towers, enemies, multiple paths, wave editor, performance/balance, migrations and release.
 
 ## Known Limitations
+
+- Display scaling retains the logical 1280×720 viewport. Small windows shrink text; no independent widget reflow or multi-monitor placement controls.
 
 - Lifetime statistics cover completed runs from v1.5.0 onward, not abandoned runs or historical totals; record-derived achievements can recognize earlier play. All saves and achievements are local.
 
@@ -464,6 +503,24 @@ For the v2.0.0 development cycle, use `development/v2.0.0` as an integration bra
 - Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
+
+### Unreleased — Phase 7.3
+
+- Added a separate logical-canvas display controller.
+- Added resizable windowed mode, desktop fullscreen, F10/F11 shortcuts and desktop-fitting resolution presets.
+- Added aspect-preserving frame scaling and inverse mouse-coordinate mapping for all screens.
+- Added compact Settings layout and persistent optional display preferences.
+- Added ten display regression tests.
+- Kept version metadata at 1.5.0 during v2.0.0 development.
+
+### Unreleased — Phase 7.2
+
+- Replaced all 30 gameplay PNGs with original refreshed terrain and unit artwork.
+- Added cached road edge overlays and translucent entity shadows.
+- Preserved missing-art fallbacks, turret recoil, enemy motion and combat effects.
+- Added shared button styling without changing input rectangles or menu behavior.
+- Added six presentation regression tests.
+- Retained package version 1.5.0 during v2.0.0 development.
 
 ### Unreleased — Phase 7.1
 

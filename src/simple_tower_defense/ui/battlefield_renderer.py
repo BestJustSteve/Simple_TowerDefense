@@ -4,6 +4,7 @@ import pygame
 
 from simple_tower_defense import settings
 from simple_tower_defense.entities.tower import Tower
+from simple_tower_defense.ui.battlefield_style import draw_styled_button
 from simple_tower_defense.ui.menu import Screen
 from simple_tower_defense.ui.sprites import draw_terrain
 
@@ -36,12 +37,7 @@ class BattlefieldRendererMixin:
         self.draw_button(self.menu.pause_button, "Pause (P)")
 
     def draw_button(self, rect, label, enabled=True, selected=False):
-        color = settings.BUTTON_SELECTED_COLOR if selected else settings.BUTTON_COLOR
-        if not enabled:
-            color = settings.BUTTON_DISABLED_COLOR
-        pygame.draw.rect(self.screen, color, rect, border_radius=5)
-        text = self.small_font.render(label, True, settings.TEXT_COLOR)
-        self.screen.blit(text, text.get_rect(center=rect.center))
+        draw_styled_button(self.screen, self.small_font, rect, label, enabled, selected)
 
     def draw_sidebar(self):
         x = settings.MAP_WIDTH + 12
@@ -112,7 +108,7 @@ class BattlefieldRendererMixin:
     def draw_placement_preview(self):
         if self.selected_config is None:
             return
-        grid = self.game_map.pixel_to_grid(pygame.mouse.get_pos())
+        grid = self.game_map.pixel_to_grid(self.display.mouse_position())
         x, y = grid
         if not (0 <= x < self.game_map.columns and 0 <= y < self.game_map.rows):
             return
@@ -133,11 +129,11 @@ class BattlefieldRendererMixin:
     def render(self):
         if self.screen_state == Screen.STATISTICS:
             self.statistics_screen.draw()
-            pygame.display.flip()
+            self.display.present()
             return
         if self.screen_state == Screen.EDITOR:
             self.editor.draw()
-            pygame.display.flip()
+            self.display.present()
             return
         self.screen.fill(settings.BACKGROUND_COLOR)
         draw_terrain(self.screen, self.game_map)
@@ -153,4 +149,4 @@ class BattlefieldRendererMixin:
         self.draw_hud()
         self.draw_sidebar()
         self.menu.draw()
-        pygame.display.flip()
+        self.display.present()
