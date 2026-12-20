@@ -22,6 +22,7 @@ from simple_tower_defense.systems.spawner import EnemySpawner
 from simple_tower_defense.systems.tower_actions import TowerActionsMixin
 from simple_tower_defense.ui.audio import Audio
 from simple_tower_defense.ui.battlefield_renderer import BattlefieldRendererMixin
+from simple_tower_defense.ui.display import Display
 from simple_tower_defense.ui.editor import Editor
 from simple_tower_defense.ui.effects import Effects
 from simple_tower_defense.ui.menu import Menu, Screen
@@ -32,7 +33,8 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
     def __init__(self):
         pygame.init()
         self.audio = Audio()
-        self.screen = pygame.display.set_mode((settings.SCREEN_WIDTH, settings.SCREEN_HEIGHT))
+        self.display = Display()
+        self.screen = self.display.canvas
         pygame.display.set_caption(settings.TITLE)
         self.clock = pygame.time.Clock()
         self.font = pygame.font.Font(None, 28)
@@ -47,7 +49,9 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
         self.editor = Editor(self)
         self.statistics_screen = StatisticsScreen(self)
         self.save_message = ""
-        persistence.load_preferences(self, self.store.read("preferences"))
+        preferences = self.store.read("preferences")
+        persistence.load_preferences(self, preferences)
+        self.display.restore(preferences)
 
     def reset_level(self, map_path, mode="Normal", game_mode="Classic"):
         if game_mode not in endless.MODES:
@@ -114,7 +118,9 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
         self.save_checkpoint()
 
     def save_preferences(self):
-        return self.store.write("preferences", persistence.preferences(self))
+        data = persistence.preferences(self)
+        data["display"] = self.display.preferences()
+        return self.store.write("preferences", data)
 
     def level_label(self, path, name):
         records = self.store.read("records") or {}
@@ -147,6 +153,13 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
 
     def handle_events(self):
         for event in pygame.event.get():
+            if self.display.handle_event(event):
+                if event.type == pygame.KEYDOWN:
+                    self.save_preferences()
+                continue
+            event = self.display.map_event(event)
+            if event is None:
+                continue
             if event.type == pygame.QUIT:
                 self.running = False
             elif self.screen_state == Screen.STATISTICS:
