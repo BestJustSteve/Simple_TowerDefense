@@ -1,0 +1,51 @@
+"""TowerActionsMixin extracted from Game without changing gameplay."""
+
+from simple_tower_defense.core import statistics
+
+
+class TowerActionsMixin:
+    def clear_selection(self):
+        self.selected_config = self.selected_tower = None
+
+    def tower_available(self, tower_id):
+        return self.game_mode != "Campaign" or tower_id in self.campaign_towers
+
+    def select_tower_type(self, tower_id):
+        if not self.tower_available(tower_id):
+            self.clear_selection()
+            return
+        self.selected_tower = None
+        self.selected_config = self.tower_configs[tower_id]
+
+    def purchase_tower(self, grid_position):
+        if self.selected_config is not None and not self.tower_available(self.selected_config.id):
+            return False
+        if self.selected_config is None or self.game_over or self.victory:
+            return False
+        tower = self.placement.place(grid_position, self.selected_config, self.gold)
+        if tower is None:
+            return False
+        self.gold -= tower.config.cost
+        statistics.add(self.run_statistics, "built", tower=tower.config.id)
+        statistics.add(self.run_statistics, "spent", tower.config.cost)
+        self.audio.play("purchase")
+        return True
+
+    def upgrade_selected(self):
+        if self.selected_tower is not None and not (self.game_over or self.victory):
+            before_gold = self.gold
+            self.gold -= self.selected_tower.upgrade(self.gold)
+            if self.gold < before_gold:
+                self.audio.play("upgrade")
+                statistics.add(self.run_statistics, "upgraded", tower=self.selected_tower.config.id)
+                statistics.add(self.run_statistics, "spent", before_gold - self.gold)
+
+    def sell_selected(self):
+        if self.selected_tower is not None and not (self.game_over or self.victory):
+            tower = self.selected_tower
+            self.gold += tower.sell_value
+            statistics.add(self.run_statistics, "sold", tower=tower.config.id)
+            statistics.add(self.run_statistics, "earned", tower.sell_value)
+            self.audio.play("sell")
+            del self.placement.towers[tower.grid_position]
+            self.clear_selection()

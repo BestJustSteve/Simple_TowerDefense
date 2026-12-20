@@ -1,0 +1,156 @@
+"""BattlefieldRendererMixin extracted from Game without changing gameplay."""
+
+import pygame
+
+from simple_tower_defense import settings
+from simple_tower_defense.entities.tower import Tower
+from simple_tower_defense.ui.menu import Screen
+from simple_tower_defense.ui.sprites import draw_terrain
+
+
+class BattlefieldRendererMixin:
+    def draw_text(self, text, position, color=settings.TEXT_COLOR, small=False):
+        self.screen.blit(
+            (self.small_font if small else self.font).render(text, True, color), position
+        )
+
+    def wave_label(self):
+        if self.game_mode == "Endless":
+            return str(self.wave)
+        return f"{self.wave}/{len(self.waves)}"
+
+    def draw_hud(self):
+        pygame.draw.rect(self.screen, settings.HUD_COLOR, (0, 0, settings.SCREEN_WIDTH, 80))
+        for x, text in [
+            (25, f"Gold: {self.gold}"),
+            (200, f"Lives: {self.lives}"),
+            (375, f"Wave: {self.wave_label()}"),
+            (550, f"FPS: {self.clock.get_fps():.0f}"),
+            (725, f"Towers: {len(self.placement.towers)}"),
+        ]:
+            if x != 550 or self.show_fps:
+                self.draw_text(
+                    text, (x, 30), settings.GOLD_COLOR if x == 25 else settings.TEXT_COLOR
+                )
+        self.draw_button(self.menu.speed_button, f"Speed: {self.speed}x (F)")
+        self.draw_button(self.menu.pause_button, "Pause (P)")
+
+    def draw_button(self, rect, label, enabled=True, selected=False):
+        color = settings.BUTTON_SELECTED_COLOR if selected else settings.BUTTON_COLOR
+        if not enabled:
+            color = settings.BUTTON_DISABLED_COLOR
+        pygame.draw.rect(self.screen, color, rect, border_radius=5)
+        text = self.small_font.render(label, True, settings.TEXT_COLOR)
+        self.screen.blit(text, text.get_rect(center=rect.center))
+
+    def draw_sidebar(self):
+        x = settings.MAP_WIDTH + 12
+        pygame.draw.rect(
+            self.screen,
+            settings.SIDEBAR_COLOR,
+            (settings.MAP_WIDTH, 80, settings.SIDEBAR_WIDTH, settings.MAP_HEIGHT),
+        )
+        self.draw_text("Build Towers", (x, 90))
+        for i, (key, button) in enumerate(self.tower_buttons.items(), 1):
+            config = self.tower_configs[key]
+            self.draw_button(
+                button,
+                (
+                    f"{i}. {config.name} | {config.cost}"
+                    if self.tower_available(key)
+                    else f"{i}. {config.name} (Locked)"
+                ),
+                self.tower_available(key) and self.gold >= config.cost,
+                self.selected_config == config,
+            )
+        tower = self.selected_tower
+        config = tower.config if tower else self.selected_config
+        if config:
+            self.draw_text(f"{config.name} L{tower.level if tower else 1}", (x, 382), small=True)
+            self.draw_text(
+                f"Damage: {tower.damage if tower else config.damage}", (x, 405), small=True
+            )
+            self.draw_text(
+                f"Range: {tower.range if tower else config.range:g} px", (x, 428), small=True
+            )
+            self.draw_text(
+                f"Cooldown: {tower.cooldown if tower else config.cooldown:.2f}s",
+                (x, 451),
+                small=True,
+            )
+        else:
+            self.draw_text("Select a tower to inspect", (x, 390), small=True)
+        cost = tower.upgrade_cost if tower else None
+        upgrade = f"Upgrade (U): {cost} gold" if cost else "Upgrade (U)"
+        if tower and cost is None:
+            upgrade = "Maximum level"
+        self.draw_button(self.upgrade_button, upgrade, cost is not None and self.gold >= cost)
+        self.draw_button(
+            self.sell_button,
+            f"Sell (S): {tower.sell_value} gold" if tower else "Sell (S)",
+            tower is not None,
+        )
+        self.draw_text(
+            f"Enemies: {len(self.enemies)} | Pending: {self.spawner.remaining_enemies}",
+            (x, 579),
+            small=True,
+        )
+        mode = tower.targeting if tower else "Select tower"
+        self.draw_text(f"T: {mode}", (x, 604), small=True)
+        self.draw_text(f"{self.difficulty} | {self.game_mode}", (x, 629), small=True)
+        label = (
+            "Victory"
+            if self.victory
+            else "Game Over"
+            if self.game_over
+            else ("Wave Active" if self.wave_active else "Start Wave")
+        )
+        self.draw_button(
+            self.start_wave_button, label, not (self.wave_active or self.game_over or self.victory)
+        )
+
+    def draw_placement_preview(self):
+        if self.selected_config is None:
+            return
+        grid = self.game_map.pixel_to_grid(pygame.mouse.get_pos())
+        x, y = grid
+        if not (0 <= x < self.game_map.columns and 0 <= y < self.game_map.rows):
+            return
+        valid = self.placement.can_place(grid, self.selected_config, self.gold)
+        size = self.game_map.tile_size
+        rect = pygame.Rect(x * size, settings.HUD_HEIGHT + y * size, size, size)
+        pygame.draw.rect(
+            self.screen,
+            settings.VALID_PLACEMENT_COLOR if valid else settings.INVALID_PLACEMENT_COLOR,
+            rect,
+            2,
+        )
+        if valid:
+            preview = Tower(grid, self.game_map.grid_to_pixel(grid), self.selected_config)
+            preview.draw_range(self.screen)
+            preview.draw(self.screen)
+
+    def render(self):
+        if self.screen_state == Screen.STATISTICS:
+            self.statistics_screen.draw()
+            pygame.display.flip()
+            return
+        if self.screen_state == Screen.EDITOR:
+            self.editor.draw()
+            pygame.display.flip()
+            return
+        self.screen.fill(settings.BACKGROUND_COLOR)
+        draw_terrain(self.screen, self.game_map)
+        self.screen.set_clip(pygame.Rect(0, 80, settings.MAP_WIDTH, settings.MAP_HEIGHT))
+        if self.selected_tower:
+            self.selected_tower.draw_range(self.screen)
+        for entity in [*self.placement.towers.values(), *self.enemies, *self.projectiles]:
+            entity.draw(self.screen)
+        self.effects.draw(self.screen, self.small_font)
+        if self.screen_state == Screen.PLAYING and not (self.game_over or self.victory):
+            self.draw_placement_preview()
+        self.screen.set_clip(None)
+        self.draw_hud()
+        self.draw_sidebar()
+        self.menu.draw()
+        pygame.display.flip()
