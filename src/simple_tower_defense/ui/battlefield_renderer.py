@@ -3,6 +3,7 @@
 import pygame
 
 from simple_tower_defense import settings
+from simple_tower_defense.core import specializations
 from simple_tower_defense.entities.tower import Tower
 from simple_tower_defense.ui.battlefield_style import draw_styled_button
 from simple_tower_defense.ui.menu import Screen
@@ -80,7 +81,34 @@ class BattlefieldRendererMixin:
         upgrade = f"Upgrade (U): {cost} gold" if cost else "Upgrade (U)"
         if tower and cost is None:
             upgrade = "Maximum level"
-        self.draw_button(self.upgrade_button, upgrade, cost is not None and self.gold >= cost)
+        choices = self.specialization_buttons()
+        if choices:
+            self.draw_text(f"Specialize: {tower.specialization_cost}g each", (x, 474), small=True)
+            for (rect, branch), key in zip(choices, ("Y", "H"), strict=True):
+                profile = specializations.lookup(tower.config.id, branch)
+                self.draw_button(
+                    rect, f"{key}: {profile.name}", self.gold >= tower.specialization_cost
+                )
+                if rect.collidepoint(self.display.mouse_position()):
+                    pygame.draw.rect(
+                        self.screen, settings.SIDEBAR_COLOR, (x, 404, self.upgrade_button.width, 68)
+                    )
+                    damage = int(tower.damage * profile.damage + 0.5)
+                    self.draw_text(f"Damage: {tower.damage} > {damage}", (x, 405), small=True)
+                    self.draw_text(
+                        f"Range: {tower.range:g} > {tower.range * profile.range:g}",
+                        (x, 428),
+                        small=True,
+                    )
+                    self.draw_text(
+                        f"Cooldown: {tower.cooldown:.2f} > {tower.cooldown * profile.cooldown:.2f}s",
+                        (x, 451),
+                        small=True,
+                    )
+        else:
+            if tower and tower.specialization is not None:
+                self.draw_text(f"Path: {tower.specialization_profile.name}", (x, 474), small=True)
+            self.draw_button(self.upgrade_button, upgrade, cost is not None and self.gold >= cost)
         self.draw_button(
             self.sell_button,
             f"Sell (S): {tower.sell_value} gold" if tower else "Sell (S)",

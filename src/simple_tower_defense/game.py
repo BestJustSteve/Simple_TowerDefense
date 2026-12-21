@@ -131,6 +131,10 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
         return name
 
     def handle_left_click(self, position):
+        for rect, branch in self.specialization_buttons():
+            if rect.collidepoint(position):
+                self.specialize_selected(branch)
+                return
         if self.game_over or self.victory:
             return
         for button, action in (
@@ -191,6 +195,9 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
         self.speed = {1: 2, 2: 3, 3: 1}[self.speed]
 
     def handle_game_event(self, event):
+        if event.type == pygame.KEYDOWN and event.key in (pygame.K_y, pygame.K_h):
+            self.specialize_selected("power" if event.key == pygame.K_y else "utility")
+            return
         if event.type == pygame.QUIT:
             self.running = False
         elif event.type == pygame.KEYDOWN:
