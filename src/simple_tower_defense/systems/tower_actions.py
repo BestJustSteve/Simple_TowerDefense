@@ -40,6 +40,32 @@ class TowerActionsMixin:
                 statistics.add(self.run_statistics, "upgraded", tower=self.selected_tower.config.id)
                 statistics.add(self.run_statistics, "spent", before_gold - self.gold)
 
+    def specialization_buttons(self):
+        """Use two halves of the existing Upgrade button for the final choice."""
+        tower = self.selected_tower
+        if tower is None or tower.specialization_cost is None:
+            return ()
+        left = self.upgrade_button.copy()
+        left.width = (left.width - 4) // 2
+        right = self.upgrade_button.copy()
+        right.left = left.right + 4
+        right.width = self.upgrade_button.right - right.left
+        return ((left, "power"), (right, "utility"))
+
+    def specialize_selected(self, branch):
+        """Apply an affordable specialization and record it as an upgrade."""
+        if self.selected_tower is None or self.game_over or self.victory:
+            return False
+        tower = self.selected_tower
+        cost = tower.specialize(branch, self.gold)
+        if not cost:
+            return False
+        self.gold -= cost
+        self.audio.play("upgrade")
+        statistics.add(self.run_statistics, "upgraded", tower=tower.config.id)
+        statistics.add(self.run_statistics, "spent", cost, tower.config.id)
+        return True
+
     def sell_selected(self):
         if self.selected_tower is not None and not (self.game_over or self.victory):
             tower = self.selected_tower

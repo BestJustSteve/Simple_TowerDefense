@@ -80,6 +80,7 @@ def capture(game):
                 "tile": list(t.grid_position),
                 "level": t.level,
                 "targeting": t.targeting,
+                "specialization": t.specialization,
             }
             for t in game.placement.towers.values()
         ],
@@ -157,6 +158,11 @@ def restore(game, data):
             tower.targeting = targeting
             while tower.level < entry["level"]:
                 tower.upgrade(tower.upgrade_cost)
+            branch = entry.get("specialization")
+            if branch is not None:
+                cost = tower.specialization_cost
+                if cost is None or not tower.specialize(branch, cost):
+                    return False
     except (KeyError, TypeError, ValueError, OSError):
         return False
     game.reset_level(path, mode, game_mode)

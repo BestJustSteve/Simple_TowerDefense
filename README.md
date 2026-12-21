@@ -10,10 +10,12 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 ## Development Status
 
 - Version: 1.5.0
-- Milestone: Phase 7.3 — Responsive UI and Resolution Settings (v2.0.0 development)
+- Milestone: Phase 7.4 — Advanced Tower Mechanics (v2.0.0 development)
 - Status: Unreleased development work based on v1.5.0. The package and Windows build metadata remain at 1.5.0 until the final v2.0.0 release milestone. Do not tag or publish intermediate development builds.
 
 ## Features
+
+- Fourteen optional endgame tower specializations: two mutually exclusive upgrade paths per tower, with hover previews, persistent checkpoint state and tracked upgrade spending.
 
 - Resizable window, aspect-ratio-preserving fullscreen and selectable window resolutions.
 - Resolution-independent input for gameplay, menus, the map editor and statistics dashboard, with persistent display preferences.
@@ -31,7 +33,7 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 - Mouse-based purchasing, placement validation and range previews.
 - Five selectable targeting priorities and homing projectiles.
 - Splash damage, slowing, chain damage and long-range attacks.
-- Three tower levels, upgrade costs and partial refunds when selling.
+- Three tower levels, optional level-three specializations, upgrade costs and partial refunds when selling.
 - Gold rewards, player lives, ten configurable Classic waves and generated Endless waves.
 - Victory and defeat conditions.
 - GitHub Actions, Ruff, Pytest, coverage reporting and Dependabot.
@@ -157,7 +159,7 @@ python main.py
 
 ## How to Play
 
-Choose New Game, select a mode and battlefield, then choose a difficulty. Normal starts with 250 gold and 20 lives. Select a tower in the sidebar, then click an available grass tile. Green outlines indicate valid placements; red outlines indicate invalid placements or insufficient gold. Right-click to leave construction mode. Select an existing tower to inspect, upgrade or sell it. Start each wave using Space or the Start Wave button. Enemies that escape cost one life; defeated enemies award gold. Complete all ten waves with at least one life remaining to win.
+Choose New Game, select a mode and battlefield, then choose a difficulty. Normal starts with 250 gold and 20 lives. Select a tower in the sidebar, then click an available grass tile. Green outlines indicate valid placements; red outlines indicate invalid placements or insufficient gold. Right-click to leave construction mode. Select an existing tower to inspect, upgrade or sell it. At level 3, the Upgrade button offers two specialization choices; hover to preview the modified statistics. Start each wave using Space or the Start Wave button. Enemies that escape cost one life; defeated enemies award gold. Complete all ten waves with at least one life remaining to win.
 
 ## Campaign Progression
 
@@ -186,7 +188,9 @@ Classic preserves the original ten-wave, map-specific campaign. Endless generate
 | 1–7 | Select Arrow, Cannon, Frost, Lightning, Sniper, Rapid or Mortar |
 | Left mouse | Place a tower, inspect an existing tower or activate a button |
 | Right mouse / C | Clear selection |
-| U | Upgrade selected tower |
+| U | Upgrade selected tower to level 2 or 3 |
+| Y | Choose the selected level-3 tower’s power specialization |
+| H | Choose the selected level-3 tower’s utility specialization |
 | S | Sell selected tower |
 | T | Cycle selected tower targeting priority |
 | Space | Start wave |
@@ -203,7 +207,7 @@ New Game opens mode selection; Continue restores the last checkpoint. Pause free
 
 ## Saves and Progression
 
-New Game opens mode selection, followed by the level selection menu. Choosing a mode, battlefield and difficulty or confirming a restart replaces the single checkpoint. The game automatically saves at the beginning of a new run and after each non-final completed wave. Pause and choose Save Checkpoint between waves to preserve recent construction, upgrades and sales. Continue restores the map, gold, lives, next wave, kill count and tower types, locations, levels and targeting priorities, plus difficulty and game mode. Older checkpoints default to Classic. Simulation speed resets to 1x. Active waves cannot be saved; exiting during combat resumes from the previous checkpoint. Completed or failed runs clear the checkpoint and update per-level records. Normal-mode victories are marked in level selection. Records lists all four difficulties separately and includes a Classic/Endless/Campaign selector.
+New Game opens mode selection, followed by the level selection menu. Choosing a mode, battlefield and difficulty or confirming a restart replaces the single checkpoint. The game automatically saves at the beginning of a new run and after each non-final completed wave. Pause and choose Save Checkpoint between waves to preserve recent construction, upgrades and sales. Continue restores the map, gold, lives, next wave, kill count and tower types, locations, levels, targeting priorities and optional specializations, plus difficulty and game mode. Older checkpoints default to Classic. Simulation speed resets to 1x. Active waves cannot be saved; exiting during combat resumes from the previous checkpoint. Completed or failed runs clear the checkpoint and update per-level records. Normal-mode victories are marked in level selection. Records lists all four difficulties separately and includes a Classic/Endless/Campaign selector.
 
 Records track best completed wave count, kills and remaining gold on victory; these are independent bests, not a single combined score. Preferences store FPS visibility, master/music/effects volume, mute and optional display mode/window size. Preferences save when changed in the settings menu and at normal exit.
 
@@ -244,6 +248,26 @@ Tower upgrades are calculated from base statistics rather than compounded.
 | 3 | 200% | 120% | 80% | 100% of base cost |
 
 Damage rounds to the nearest integer, with halves rounded up. Selling returns 70% of total investment, rounded down. Special effect radii and durations do not increase with upgrades.
+
+### Tower specializations (Phase 7.4)
+
+After upgrading a tower to level 3, select one of two permanent specialization branches. Both cost 75% of the base purchase price, rounded up. Choosing a branch keeps the tower at level 3, adds the cost to total investment, and applies the specialization multipliers below to standard level-3 damage, range and cooldown. Hover over either button to preview the actual resulting stats; click the button or use Y (power) or H (utility). A tower cannot specialize twice or change branches without selling and rebuilding.
+
+| Tower | Power branch (Y) | Utility branch (H) | Cost |
+|---|---|---|---:|
+| Arrow | Marksman: +35% damage, +10% range | Volley: +5% damage, −20% cooldown | 38 |
+| Cannon | Siege: +40% damage | Barrage: +5% damage, −20% cooldown | 75 |
+| Frost | Shatter: +35% damage | Reach: +25% range, −10% cooldown | 113 |
+| Lightning | Surge: +30% damage | Conduit: +15% range, −15% cooldown | 150 |
+| Sniper | Deadeye: +30% damage | Watch: +25% range, −10% cooldown | 188 |
+| Rapid | Heavy: +30% damage | Overdrive: −22% cooldown | 94 |
+| Mortar | Bombard: +35% damage | Battery: +15% range, −15% cooldown | 169 |
+
+All percentages are relative to standard level-3 values, not additive with base-level percentages. Shorter cooldown means faster firing; an already-running cooldown is not reset when specializing. Damage, targeting range and firing interval use the new values in combat. Existing projectile effects, armor, splash radius, chain distance, slowing amount and duration remain unchanged. No new tower slots or types are introduced, and Campaign tower unlock requirements are unchanged.
+
+Specializing counts as one successful upgrade and adds its price to gold spent and tower investment. The 70% sale refund includes the specialization purchase. Checkpoints add an optional `specialization` value (`null`, `"power"`, or `"utility"`) to each tower entry. Legacy saves omit the field and load unspecialized; invalid branches and specializations on towers below level 3 are rejected. Restoring a specialized tower rebuilds investment without spending gold again or duplicating counters. Back up the entire save directory before downgrading: older versions may ignore this new optional field and restore a tower without its specialization or correct refund value.
+
+The initial specialization balance is a development proposal and requires extended Classic, Endless and Campaign playtesting. Support auras, critical hits, new status effects and additional tower archetypes are not included in Phase 7.4.
 
 ## Enemies
 
@@ -286,7 +310,7 @@ The First Stand and Crossroads use the original ten waves. Serpentine adds runne
 | 9 | 18 | 15 | 8 | 4 | 0 |
 | 10 | 20 | 15 | 10 | 5 | 1 |
 
-## Architecture (Phases 7.1–7.3)
+## Architecture (Phases 7.1–7.4)
 
 `Game` remains the application facade and owner of the current session state. Its existing callable methods are inherited from three narrowly scoped mixins rather than duplicated or rewritten. This is an incremental extraction, not a fully independent simulation engine: the mixins still use the shared `Game` state and are not intended to be instantiated on their own.
 
@@ -294,15 +318,16 @@ The First Stand and Crossroads use the original ten waves. Serpentine adds runne
 |---|---|
 | `game.py` | Initialization, session reset, event dispatch, checkpoint coordination, result recording and main loop |
 | `systems/combat.py` | Wave start, enemy/tower/projectile updates, enemy resolution and wave completion |
-| `systems/tower_actions.py` | Selection, unlock restrictions, construction, upgrades and selling |
+| `systems/tower_actions.py` | Selection, unlock restrictions, construction, upgrades, specializations and selling |
+| `core/specializations.py` | Immutable tower specialization profiles |
 | `ui/battlefield_renderer.py` | HUD, sidebar, placement preview and frame rendering |
 | `ui/sprites.py` | Cached terrain art, route shoulders, sprite rotation and contact shadows |
 | `ui/battlefield_style.py` | Shared visual button states and clipping |
 | `ui/display.py` | Window mode, viewport calculation, input mapping and frame presentation |
-| `core/persistence.py` | Existing save, restore and record logic (unchanged) |
+| `core/persistence.py` | Save, restore and record logic, including optional tower specialization |
 | `ui/menu.py` | Navigation, menu rendering and display controls |
 
-The simulation sequence remains effects → enemies → towers → projectiles → enemy resolution → wave resolution. Results, statistics and checkpoint cleanup remain coordinated by `Game`. No changes are intended to gameplay, resource paths, save schemas, audio, balance or previously corrected lightning and custom-map behavior. Phase 7.2 changes artwork and styling; Phase 7.3 adds scaled presentation and optional display preferences without changing checkpoint schemas. Existing tests remain regression requirements.
+The simulation sequence remains effects → enemies → towers → projectiles → enemy resolution → wave resolution. Results, statistics and checkpoint cleanup remain coordinated by `Game`. Phases 7.1–7.3 preserve gameplay rules. Phase 7.4 introduces optional paid tower specialization profiles and checkpoint fields without changing the schema number, base tower stats, resource paths, audio or existing save handling. Existing tests remain regression requirements.
 
 ## Project Structure
 
@@ -336,6 +361,7 @@ Simple_TowerDefense/
 │   │   ├── campaign.py
 │   │   ├── custom_maps.py
 │   │   ├── statistics.py
+│   │   ├── specializations.py
 │   │   ├── game_map.py
 │   │   ├── tower_config.py
 │   │   └── wave_config.py
@@ -375,7 +401,8 @@ Simple_TowerDefense/
 │   ├── test_statistics_integration.py
 │   ├── test_game_architecture.py
 │   ├── test_battlefield_visuals.py
-│   └── test_display.py (plus existing test modules)
+│   ├── test_display.py
+│   └── test_specializations.py (plus existing test modules)
 ├── tools/
 │   ├── build_release.py
 │   ├── release_launcher.py
@@ -424,7 +451,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Expected total: 174 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Expected total: 191 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -447,7 +474,7 @@ PyInstaller 6.22.3 creates a one-directory application with a windowed launcher,
 
 The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v1.5.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
 
-The preceding workflow and release metadata still describe v1.5.0. For Phases 7.1–7.3, local builds are development-only smoke tests. Do not recreate the v1.5.0 tag or create a v2.0.0 tag until the final release preparation milestone updates all version metadata and validates the complete product.
+The preceding workflow and release metadata still describe v1.5.0. For Phases 7.1–7.4, local builds are development-only smoke tests. Do not recreate the v1.5.0 tag or create a v2.0.0 tag until the final release preparation milestone updates all version metadata and validates the complete product.
 
 The build uses PyInstaller's frozen resource directory for read-only assets and the existing user data directory for saves. No changes to the checkpoint schema are required. See `RELEASE_NOTES.md` and `THIRD_PARTY_NOTICES.md`.
 
@@ -477,9 +504,12 @@ For the v2.0.0 development cycle, use `development/v2.0.0` as an integration bra
 - Phase 7.1 (unreleased): Architecture refactoring and technical debt.
 - Phase 7.2 (unreleased): Graphical overhaul.
 - Phase 7.3 (unreleased): Responsive UI and resolution settings.
-- Planned Phases 7.4–7.10: Advanced towers, enemies, multiple paths, wave editor, performance/balance, migrations and release.
+- Phase 7.4 (unreleased): Advanced tower specializations.
+- Planned Phases 7.5–7.10: Advanced enemies, multiple paths, wave editor, performance/balance, migrations and release.
 
 ## Known Limitations
+
+- Specialization bonuses require balance playtesting. No respec, support auras or new status effects yet.
 
 - Display scaling retains the logical 1280×720 viewport. Small windows shrink text; no independent widget reflow or multi-monitor placement controls.
 
@@ -503,6 +533,15 @@ For the v2.0.0 development cycle, use `development/v2.0.0` as an integration bra
 - Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
+
+### Unreleased — Phase 7.4
+
+- Added two mutually exclusive specialization branches for each of the seven towers.
+- Added one-time specialization purchase, hover stat preview, keyboard controls and sidebar buttons.
+- Applied specialized damage, range and cooldown to combat without changing existing special effects.
+- Added optional checkpoint fields, investment reconstruction and existing upgrade/spending statistics integration.
+- Added seventeen regression cases.
+- Retained package version 1.5.0 during v2.0.0 development.
 
 ### Unreleased — Phase 7.3
 
