@@ -100,8 +100,9 @@ class BattlefieldRendererMixin:
                         (x, 428),
                         small=True,
                     )
+                    projected_cooldown = tower.cooldown * profile.cooldown
                     self.draw_text(
-                        f"Cooldown: {tower.cooldown:.2f} > {tower.cooldown * profile.cooldown:.2f}s",
+                        f"Cooldown: {tower.cooldown:.2f} > {projected_cooldown:.2f}s",
                         (x, 451),
                         small=True,
                     )
