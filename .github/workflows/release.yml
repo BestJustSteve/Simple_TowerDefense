@@ -33,7 +33,7 @@ jobs:
         run: |
           python tools/build_release.py
           python tools/verify_release.py --artifacts
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Windows-x64-release
           path: release/*
