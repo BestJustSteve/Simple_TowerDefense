@@ -1,0 +1,12 @@
+{
+  "name": "Twin Crossing",
+  "columns": 26,
+  "rows": 16,
+  "tile_size": 40,
+  "starting_gold": 250,
+  "starting_lives": 20,
+  "path": [[0, 3], [8, 3], [8, 6], [25, 6]],
+  "additional_paths": [
+    [[0, 12], [16, 12], [16, 9], [25, 9]]
+  ]
+}

@@ -81,6 +81,7 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
         self.placement = TowerPlacement(self.game_map)
         self.selected_config = self.selected_tower = None
         self.spawner = EnemySpawner(self.game_map.get_waypoints())
+        self.spawner.set_routes(self.game_map.get_routes())
         self.wave_active = False
         x = settings.MAP_WIDTH + 12
         self.tower_buttons = {

@@ -91,10 +91,7 @@ class Tower:
 
     @staticmethod
     def target_priority(enemy):
-        return (
-            enemy.waypoint_index,
-            -enemy.position.distance_to(enemy.waypoints[enemy.waypoint_index]),
-        )
+        return -enemy.remaining_distance
 
     def acquire_target(self, enemies):
         candidates = [
