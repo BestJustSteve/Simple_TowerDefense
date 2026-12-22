@@ -10,7 +10,7 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 ## Development Status
 
 - Version: 2.0.0
-- Milestone: Phase 8.3 — Battlefield expansion (v2.1.0 development)
+- Milestone: Phase 8.4 — Environmental decorations (v2.1.0 development)
 - Status: v2.0.0 is published. This branch contains unreleased v2.1.0 development changes. Package, Windows and release workflow metadata remain at 2.0.0 until final release preparation.
 
 ## Features
@@ -83,7 +83,7 @@ The default theme continues to load `grass_0.png`–`grass_3.png` and `path_0.pn
 
 ### Original environmental artwork (Phase 8.2)
 
-All four additional themes now include four ground (the existing `grass` asset slot) and four road variants, for 32 new native 40×40 opaque PNGs. Low-contrast 20×20 logical pixel motifs are scaled by 2 using nearest-neighbor sampling. The textures have no gameplay effects or blocked tiles; decorative scene objects and ambient effects are planned for Phase 8.4. The original Grasslands textures, spawn/exit markers, enemy sprites and tower sprites are unmodified. Shared spawn and exit tiles retain their existing artwork.
+All four additional themes now include four ground (the existing `grass` asset slot) and four road variants, for 32 new native 40×40 opaque PNGs. Low-contrast 20×20 logical pixel motifs are scaled by 2 using nearest-neighbor sampling. The textures have no gameplay effects or blocked tiles; decorative scene objects and ambient effects are included in Phase 8.4. The original Grasslands textures, spawn/exit markers, enemy sprites and tower sprites are unmodified. Shared spawn and exit tiles retain their existing artwork.
 
 The images are created from deterministic palettes and small pixel motifs using an original standard-library-only generator. Their checked-in pixels are verified in tests. No generator is run at game startup and no new dependency is required. To regenerate only the 32 theme assets:
 
@@ -135,6 +135,32 @@ All routes remain tile-disjoint, orthogonal and build-blocking. The dual- and tr
 Ten stage buttons fit in a two-column level selector with one Back button. The locked Campaign stages are visibly disabled and cannot start. The built-in Records screen displays five maps per page, with Previous/Next buttons and Left/Right keyboard navigation; the selected mode can be cycled without changing the current page. All four difficulty records are displayed on each page.
 
 The same schema-2 checkpoint and record keys are used. The original five stages keep their IDs and wave files, and previously earned stars, XP, achievements and tower unlocks are retained. A player who cleared the original Campaign can immediately play stage 6; stage 7 unlocks after a victory on stage 6. The two existing achievements for the original five stages and fifteen stars keep their original requirements, even as total Campaign stars rise to thirty. New-stage Endless records qualify for the existing survival achievements. Older versions cannot resume checkpoints referring to the new built-in map files; keep pre-upgrade backups if downgrading.
+
+## Environmental Decorations (Phase 8.4)
+
+Each of the five environmental themes contains three original transparent 40×40 pixel-art scenery sprites:
+
+| Theme | Decorative artwork | Ambient particles |
+|---|---|---|
+| Grasslands | Shrubs, stones, flowers | Pollen |
+| Woodlands | Pines, fallen logs, mushrooms | Floating motes |
+| Desert | Cacti, sandstone, dry scrub | Windblown sand |
+| Frozen Highlands | Snow-covered pines, ice, snowy rocks | Snowflakes |
+| Volcanic Wasteland | Obsidian, scorched trees, glowing cracks | Embers |
+
+Scenery is cosmetic and placed deterministically using a private random generator seeded from theme, dimensions and route tiles. Up to one eighth of buildable tiles (maximum 52) receive a decoration. All routes, spawn/exit tiles, placement rules, enemy targeting and economy remain unchanged. A tower placed on a decorated tile hides that decoration; selling the tower makes it visible again. Missing decoration artwork is skipped without affecting gameplay.
+
+The environment is initialized on level reset and checkpoint restoration, so the same battlefield geometry and theme produce the same scenery regardless of difficulty or mode. Identically shaped maps with the same theme share a layout. Ambient particles are bounded to 24 per environment and use reusable small alpha surfaces. They advance once per real gameplay frame, independent of combat speed, and freeze in menus and on pause. Their animation phase starts over on reset or resume rather than being saved. They are drawn below towers, enemies, projectiles, range indicators and placement previews, inside the battlefield only. The static terrain cache remains independent of the dynamic scenery layer.
+
+All ten built-in maps and themed custom maps receive decorations automatically. No JSON fields, save-schema changes, dependencies or balance values are introduced. The editor retains its simplified preview until Phase 8.5. Scenery and ambient effects are always enabled in this phase.
+
+The checked-in artwork can be regenerated with the existing Pygame dependency:
+
+```powershell
+python tools/generate_decoration_artwork.py
+```
+
+The generator writes only the fifteen new decoration PNGs. Release smoke testing requires each decoration file and validates deterministic layout through themed checkpoint restoration.
 
 ## Graphical Overhaul (Phase 7.2)
 
@@ -483,6 +509,7 @@ The First Stand and Crossroads use the original ten waves. Serpentine adds runne
 | `core/specializations.py` | Immutable tower specialization profiles |
 | `ui/battlefield_renderer.py` | HUD, sidebar, placement preview and frame rendering |
 | `ui/sprites.py` | Cached terrain art, route shoulders, sprite rotation and contact shadows |
+| `ui/environment.py` | Deterministic cosmetic scenery, cached particle sprites and real-time ambient animation |
 | `ui/battlefield_style.py` | Shared visual button states and clipping |
 | `ui/display.py` | Window mode, viewport calculation, input mapping and frame presentation |
 | `core/persistence.py` | Save, restore and record logic, including optional tower specialization |
@@ -599,6 +626,7 @@ Simple_TowerDefense/
 │   │   ├── menu.py
 │   │   ├── editor.py
 │   │   ├── statistics_screen.py
+│   │   ├── environment.py
 │   │   ├── sprites.py
 │   │   ├── effects.py
 │   │   └── audio.py
@@ -688,7 +716,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Twenty-six Phase 7.8 cases cover ordered spatial queries, adaptive thresholds, bounded metrics, targeting parity, healing parity, direct and multi-target impacts, terrain cache invalidation and diagnostics. Twenty-seven Phase 7.9 cases cover schema migration, exact backups, checksums, corrupted/future documents, write failures, explicit recovery, preferences, statistics and custom-map checkpoint compatibility. Five Phase 7.10 release-verification cases cover metadata alignment, archive structure, checksum mismatch, missing release notes and invalid manifest filenames. Phase 8.1 adds 24 regression cases covering default map compatibility, accepted and invalid theme IDs, legacy custom-map hashes, themed revisions, fallback palettes, texture lookup, cache invalidation, editor import and themed/legacy checkpoint restoration. Phase 8.2 adds 14 regression cases covering native opacity and dimensions, variant uniqueness, deterministic generator pixel parity, real terrain rendering, theme cache invalidation and protection of legacy files when generating new art. Phase 8.3 adds 24 regression cases covering geometry, wave selection, all new map checkpoint/spawn paths, legacy campaign rewards and achievements, new records, level button layout and records paging. The existing full-Campaign test now expects ten stages. Expected total: 377 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Twenty-six Phase 7.8 cases cover ordered spatial queries, adaptive thresholds, bounded metrics, targeting parity, healing parity, direct and multi-target impacts, terrain cache invalidation and diagnostics. Twenty-seven Phase 7.9 cases cover schema migration, exact backups, checksums, corrupted/future documents, write failures, explicit recovery, preferences, statistics and custom-map checkpoint compatibility. Five Phase 7.10 release-verification cases cover metadata alignment, archive structure, checksum mismatch, missing release notes and invalid manifest filenames. Phase 8.1 adds 24 regression cases covering default map compatibility, accepted and invalid theme IDs, legacy custom-map hashes, themed revisions, fallback palettes, texture lookup, cache invalidation, editor import and themed/legacy checkpoint restoration. Phase 8.2 adds 14 regression cases covering native opacity and dimensions, variant uniqueness, deterministic generator pixel parity, real terrain rendering, theme cache invalidation and protection of legacy files when generating new art. Phase 8.3 adds 24 regression cases covering geometry, wave selection, all new map checkpoint/spawn paths, legacy campaign rewards and achievements, new records, level button layout and records paging. The existing full-Campaign test now expects ten stages. Phase 8.4 adds 24 regression cases covering all five artwork sets, generator parity, deterministic layout on all ten maps, isolated RNG, custom map identity, particle bounds, clipping, missing artwork, construction and sale, checkpoint parity, terrain cache reuse and frame-speed-independent pause behavior. Expected total: 401 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -709,7 +737,7 @@ python tools/build_release.py
 python tools/verify_release.py --artifacts
 ```
 
-PyInstaller 6.22.3 creates a one-directory application with a windowed launcher, icon and Windows version metadata. The build bundles assets and data, launches the frozen application from a temporary working directory with isolated save storage, loads, renders and checks checkpoints on all ten built-in maps, decodes PNG/WAV resources and checks checkpoint save/restore, including Endless, Campaign and custom maps, and verifies statistics checkpoint persistence and dashboard rendering. The v2.0.0 smoke test also exercises a two-route custom Classic map with custom waves, exact schema-1 checkpoint preservation and migration, schema-2 restoration, and alternating route spawns. Phase 8.2 additionally requires every themed PNG and checks rendering and checkpoint restoration for all four new environments. A successful smoke test produces the release ZIP and SHA-256 checksum in `release/`. Intermediate files are under `build/release/`; these directories are ignored by Git. The smoke test does not replace interactive gameplay, real audio hardware or clean-machine testing.
+PyInstaller 6.22.3 creates a one-directory application with a windowed launcher, icon and Windows version metadata. The build bundles assets and data, launches the frozen application from a temporary working directory with isolated save storage, loads, renders and checks checkpoints on all ten built-in maps, decodes PNG/WAV resources and checks checkpoint save/restore, including Endless, Campaign and custom maps, and verifies statistics checkpoint persistence and dashboard rendering. The v2.0.0 smoke test also exercises a two-route custom Classic map with custom waves, exact schema-1 checkpoint preservation and migration, schema-2 restoration, and alternating route spawns. Phase 8.2 additionally requires every themed PNG and checks rendering and checkpoint restoration for all four new environments. Phase 8.4 additionally requires all fifteen decoration PNGs and checks scenery layout parity across themed checkpoint restoration. A successful smoke test produces the release ZIP and SHA-256 checksum in `release/`. Intermediate files are under `build/release/`; these directories are ignored by Git. The smoke test does not replace interactive gameplay, real audio hardware or clean-machine testing.
 
 The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v2.0.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
 
@@ -753,7 +781,7 @@ For the v2.1.0 development cycle, use `development/v2.1.0` as an integration bra
 - Phase 8.1 (v2.1.0 development): Environmental theme architecture.
 - Phase 8.2 (v2.1.0 development): Environmental artwork.
 - Phase 8.3 (v2.1.0 development): Battlefield expansion.
-- Planned Phase 8.4: Environmental decorations.
+- Phase 8.4 (v2.1.0 development): Environmental decorations.
 - Planned Phase 8.5: Custom map editor expansion.
 - Planned Phase 8.6: Balance and compatibility.
 - Planned Phase 8.7: Final testing and v2.1.0 release.
@@ -787,6 +815,15 @@ For the v2.1.0 development cycle, use `development/v2.1.0` as an integration bra
 - Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
+
+### Unreleased — Phase 8.4
+
+- Add fifteen original transparent scenery sprites for all five themes and their reproducible Pygame generator.
+- Place bounded theme-specific scenery deterministically on buildable tiles; hide it under occupied tiles.
+- Add bounded, theme-specific ambient particles, independent of combat speed and frozen during menus.
+- Preserve existing map geometry, gameplay, terrain and unit artwork, save schema and release metadata.
+- Require decoration artwork in release smoke tests and verify scenery layout across checkpoint restoration.
+- Add 24 automated regression cases.
 
 ### Unreleased — Phase 8.3
 

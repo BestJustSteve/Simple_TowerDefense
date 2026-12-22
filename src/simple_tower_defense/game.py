@@ -27,6 +27,7 @@ from simple_tower_defense.ui.battlefield_renderer import BattlefieldRendererMixi
 from simple_tower_defense.ui.display import Display
 from simple_tower_defense.ui.editor import Editor
 from simple_tower_defense.ui.effects import Effects
+from simple_tower_defense.ui.environment import Environment
 from simple_tower_defense.ui.menu import Menu, Screen
 from simple_tower_defense.ui.statistics_screen import StatisticsScreen
 from simple_tower_defense.ui.terrain_cache import TerrainCache
@@ -71,6 +72,7 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
         self.game_over = self.victory = False
         self.screen_state = Screen.PLAYING
         self.game_map = GameMap(map_path)
+        self.environment = Environment(self.game_map)
         self.gold, self.lives = difficulty.resources(self.game_map, mode)
         self.wave = 1
         self.kills = 0
@@ -290,6 +292,8 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
                 if measuring:
                     update_start = perf_counter()
                 if self.screen_state == Screen.PLAYING:
+                    if not (self.game_over or self.victory):
+                        self.environment.advance(dt)
                     for _ in range(self.speed):
                         self.update(min(dt, 0.05))
                 if measuring:
