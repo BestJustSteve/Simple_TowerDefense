@@ -10,10 +10,12 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 ## Development Status
 
 - Version: 1.5.0
-- Milestone: Phase 7.7 — Custom Wave Editor (v2.0.0 development)
+- Milestone: Phase 7.8 — Performance Optimization and Balance Review (v2.0.0 development)
 - Status: Unreleased development work based on v1.5.0. The package and Windows build metadata remain at 1.5.0 until the final v2.0.0 release milestone. Do not tag or publish intermediate development builds.
 
 ## Features
+
+- Adaptive ordered spatial queries, cached static battlefield terrain, single-target projectile fast path, optional frame diagnostics, repeatable benchmarks and read-only balance reporting.
 
 - In-game custom wave editor: ordered enemy groups, adjustable spawn intervals, wave duplication, import/export and preview of enemy counts and spawn duration.
 
@@ -402,7 +404,27 @@ The First Stand and Crossroads use the original ten waves. Serpentine adds runne
 | `core/persistence.py` | Save, restore and record logic, including optional tower specialization |
 | `ui/menu.py` | Navigation, menu rendering and display controls |
 
-The simulation sequence remains effects → enemies → towers → projectiles → enemy resolution → wave resolution. Results, statistics and checkpoint cleanup remain coordinated by `Game`. Phases 7.1–7.3 preserve gameplay rules. Phase 7.4 introduces optional paid tower specialization profiles and checkpoint fields. Phase 7.5 assigns late-wave enemy abilities after scaling without altering wave counts, base configurations, checkpoint schemas, or resources. Phase 7.6 extends map geometry and the custom editor to independent routes, distributes spawn queues deterministically and compares remaining route distance for targeting. Phase 7.7 adds bounded custom wave validation, modal editing, map-linked persistence and a shared loader for runtime and checkpoint validation. Existing tests remain regression requirements.
+The simulation sequence remains effects → enemies → towers → projectiles → enemy resolution → wave resolution. Results, statistics and checkpoint cleanup remain coordinated by `Game`. Phases 7.1–7.3 preserve gameplay rules. Phase 7.4 introduces optional paid tower specialization profiles and checkpoint fields. Phase 7.5 assigns late-wave enemy abilities after scaling without altering wave counts, base configurations, checkpoint schemas, or resources. Phase 7.6 extends map geometry and the custom editor to independent routes, distributes spawn queues deterministically and compares remaining route distance for targeting. Phase 7.7 adds bounded custom wave validation, modal editing, map-linked persistence and a shared loader for runtime and checkpoint validation. Phase 7.8 improves candidate selection, direct-hit processing and static rendering, adds bounded diagnostics, and audits balance without changing numeric tuning. Existing tests remain regression requirements.
+
+## Performance Optimization and Balance Review (Phase 7.8)
+
+Enemy targeting and healing use a local broad-phase spatial grid of 80-pixel cells for sufficiently large workloads (at least 32 enemies and two consumers). Each index is built after enemy movement and only lives for the respective combat stage. Queries return an ordered superset of possible targets; existing exact range, alive/exit, priority and tie-breaking checks remain unchanged. Small workloads and very broad queries fall back to linear scanning. Single-target projectiles no longer scan unrelated enemies after applying direct damage and slow effects; multi-target impact, chain behavior and visual hits remain on the existing path.
+
+The static battlefield is composed once per loaded GameMap and logical canvas format. The cache retains just one full logical background, with original missing-art fallbacks. HUD, effects, towers, enemies, projectiles, menus and placement previews remain dynamic. Loading a new battlefield invalidates the cache by board identity, and display resizing retains the fixed logical canvas. Existing effects already have a 400-item cap; no visual limits or simulation rules are changed.
+
+Press **F3 while playing** to toggle diagnostics. It shows FPS, mean and p95 update/render time, active and pending enemies, towers, projectiles, effects and sample count. Up to 120 measured playing frames are retained in memory; toggling clears the window. Update time includes all simulation steps at the chosen speed; render time includes drawing and presentation. Clock throttling and event processing are excluded, so the timings are not total frame duration. The overlay displays the previous samples, is off by default and is not persisted.
+
+### Repeatable performance and balance tools
+
+```powershell
+python tools/benchmark_combat.py --enemies 250 --towers 100 --iterations 100
+python tools/benchmark_combat.py --enemies 250 --towers 100 --iterations 100 --layout clustered
+python tools/balance_report.py --waves 1 10 25 50 100
+```
+
+The deterministic benchmark compares full scanning with the adaptive index, asserts matching target results and reports candidate counts and mean/p95 timings including index construction. It is a synthetic targeting workload and has no machine-dependent pass/fail timing threshold. The balance report reads actual tower configurations and calculates nominal single-target DPS, DPS per 100 invested gold, range and cooldown for base, upgraded and specialized builds. It also summarizes Normal Endless health, initial shield HP, spawn interval and enemy counts. These metrics omit important gameplay factors such as armor, range coverage, healing, splash, chain and slow effects. No numerical balance values are changed without playtest evidence.
+
+Import `examples/Four_Lane_Stress_Test.json` through the existing map import inbox to test four independent routes and three 250-enemy custom Classic waves with rapid spawning. Test original maps, later Endless waves, tower specializations, custom maps, 1x/3x speed and real fullscreen performance. See [Performance baseline and playtest matrix](docs/PERFORMANCE_BASELINE.md) for the measured synthetic baseline and comparison methodology. Local Pygame gameplay and packaged testing remain necessary; no real-world FPS gain is promised.
 
 ## Project Structure
 
@@ -484,8 +506,12 @@ Simple_TowerDefense/
 │   ├── test_multi_routes.py
 │   ├── test_multi_routes_integration.py
 │   ├── test_custom_waves.py
-│   └── test_custom_waves_integration.py (plus existing test modules)
+│   ├── test_custom_waves_integration.py
+│   ├── test_performance.py
+│   └── test_performance_integration.py (plus existing test modules)
 ├── tools/
+│   ├── benchmark_combat.py
+│   ├── balance_report.py
 │   ├── build_release.py
 │   ├── release_launcher.py
 │   └── version_info.txt
@@ -533,7 +559,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Expected total: 257 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Twenty-six Phase 7.8 cases cover ordered spatial queries, adaptive thresholds, bounded metrics, targeting parity, healing parity, direct and multi-target impacts, terrain cache invalidation and diagnostics. Expected total: 283 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -556,7 +582,7 @@ PyInstaller 6.22.3 creates a one-directory application with a windowed launcher,
 
 The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v1.5.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
 
-The preceding workflow and release metadata still describe v1.5.0. For Phases 7.1–7.7, local builds are development-only smoke tests. Do not recreate the v1.5.0 tag or create a v2.0.0 tag until the final release preparation milestone updates all version metadata and validates the complete product.
+The preceding workflow and release metadata still describe v1.5.0. For Phases 7.1–7.8, local builds are development-only smoke tests. Do not recreate the v1.5.0 tag or create a v2.0.0 tag until the final release preparation milestone updates all version metadata and validates the complete product.
 
 The build uses PyInstaller's frozen resource directory for read-only assets and the existing user data directory for saves. No changes to the checkpoint schema are required. See `RELEASE_NOTES.md` and `THIRD_PARTY_NOTICES.md`.
 
@@ -590,7 +616,8 @@ For the v2.0.0 development cycle, use `development/v2.0.0` as an integration bra
 - Phase 7.5 (unreleased): Advanced enemy abilities.
 - Phase 7.6 (unreleased): Multiple enemy paths.
 - Phase 7.7 (unreleased): Custom wave editor.
-- Planned Phases 7.8–7.10: Performance/balance, migrations and release.
+- Phase 7.8 (unreleased): Performance optimization and balance review.
+- Planned Phases 7.9–7.10: Migrations and release.
 
 ## Known Limitations
 
@@ -619,6 +646,16 @@ For the v2.0.0 development cycle, use `development/v2.0.0` as an integration bra
 - Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
+
+### Unreleased — Phase 7.8
+
+- Added adaptive ordered enemy spatial queries for tower targeting and healing.
+- Skipped unnecessary enemy scans for single-target projectile impacts.
+- Cached one static battlefield background without caching dynamic entities.
+- Added optional F3 diagnostics with bounded update/render timing samples.
+- Added a synthetic targeting benchmark, read-only balance audit and four-lane stress scenario.
+- Preserved gameplay rules, configuration values and save schemas.
+- Added twenty-six regression cases; full local and packaged validation remain required.
 
 ### Unreleased — Phase 7.7
 

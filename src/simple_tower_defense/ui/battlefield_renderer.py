@@ -7,6 +7,7 @@ from simple_tower_defense.core import specializations
 from simple_tower_defense.entities.tower import Tower
 from simple_tower_defense.ui.battlefield_style import draw_styled_button
 from simple_tower_defense.ui.menu import Screen
+from simple_tower_defense.ui.performance_overlay import draw_performance
 from simple_tower_defense.ui.sprites import draw_terrain
 
 
@@ -165,7 +166,7 @@ class BattlefieldRendererMixin:
             self.display.present()
             return
         self.screen.fill(settings.BACKGROUND_COLOR)
-        draw_terrain(self.screen, self.game_map)
+        self.terrain_cache.draw(self.screen, self.game_map, draw_terrain)
         self.screen.set_clip(pygame.Rect(0, 80, settings.MAP_WIDTH, settings.MAP_HEIGHT))
         if self.selected_tower:
             self.selected_tower.draw_range(self.screen)
@@ -177,5 +178,7 @@ class BattlefieldRendererMixin:
         self.screen.set_clip(None)
         self.draw_hud()
         self.draw_sidebar()
+        if self.screen_state == Screen.PLAYING and self.performance_enabled:
+            draw_performance(self)
         self.menu.draw()
         self.display.present()
