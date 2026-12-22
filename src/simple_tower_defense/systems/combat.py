@@ -2,6 +2,7 @@
 
 from simple_tower_defense import settings
 from simple_tower_defense.core import difficulty, endless, enemy_abilities, statistics
+from simple_tower_defense.core.spatial import EnemyIndex, should_index
 
 
 class CombatMixin:
@@ -26,13 +27,24 @@ class CombatMixin:
             enemy.walk_distance = getattr(enemy, "walk_distance", 0.0) + before.distance_to(
                 enemy.position
             )
-        for enemy in self.enemies:
-            enemy.heal_allies(self.enemies, max(0.0, delta_time))
+        healers = [e for e in self.enemies if e.heal_rate > 0]
+        index = EnemyIndex(self.enemies) if should_index(self.enemies, len(healers)) else None
+        for enemy in healers:
+            candidates = (
+                self.enemies if index is None else index.nearby(enemy.position, enemy.heal_range)
+            )
+            enemy.heal_allies(candidates, max(0.0, delta_time))
 
     def update_towers(self, delta_time):
+        index = None
+        if should_index(self.enemies, len(self.placement.towers)):
+            index = EnemyIndex(self.enemies)
         for tower in self.placement.towers.values():
             tower.recoil = max(0.0, getattr(tower, "recoil", 0.0) - delta_time)
-            projectile = tower.update(delta_time, self.enemies)
+            candidates = (
+                self.enemies if index is None else index.nearby(tower.position, tower.range)
+            )
+            projectile = tower.update(delta_time, candidates)
             if projectile is not None:
                 self.projectiles.append(projectile)
                 statistics.add(self.run_statistics, "shots", tower=tower.config.id)

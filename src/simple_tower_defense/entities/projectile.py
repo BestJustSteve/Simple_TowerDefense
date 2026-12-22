@@ -27,6 +27,8 @@ class Projectile:
         if config is None:
             return
         self.target.slow(config.slow_factor, config.slow_duration)
+        if not config.splash_radius and config.chain_targets <= 1:
+            return
         candidates = [
             e for e in enemies if e is not self.target and e.is_alive and not e.reached_exit
         ]

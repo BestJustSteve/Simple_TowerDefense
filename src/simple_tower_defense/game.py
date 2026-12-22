@@ -1,6 +1,7 @@
 """Coordinate gameplay, economy, combat and rendering."""
 
 import json
+from time import perf_counter
 
 import pygame
 
@@ -15,6 +16,7 @@ from simple_tower_defense.core import (
     statistics,
 )
 from simple_tower_defense.core.game_map import GameMap
+from simple_tower_defense.core.performance import FrameMetrics
 from simple_tower_defense.core.tower_config import load_tower_configs
 from simple_tower_defense.systems.combat import CombatMixin
 from simple_tower_defense.systems.placement import TowerPlacement
@@ -27,6 +29,7 @@ from simple_tower_defense.ui.editor import Editor
 from simple_tower_defense.ui.effects import Effects
 from simple_tower_defense.ui.menu import Menu, Screen
 from simple_tower_defense.ui.statistics_screen import StatisticsScreen
+from simple_tower_defense.ui.terrain_cache import TerrainCache
 
 
 class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
@@ -37,6 +40,9 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
         self.screen = self.display.canvas
         pygame.display.set_caption(settings.TITLE)
         self.clock = pygame.time.Clock()
+        self.performance = FrameMetrics()
+        self.performance_enabled = False
+        self.terrain_cache = TerrainCache()
         self.font = pygame.font.Font(None, 28)
         self.small_font = pygame.font.Font(None, 21)
         self.running = True
@@ -201,6 +207,10 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
         self.speed = {1: 2, 2: 3, 3: 1}[self.speed]
 
     def handle_game_event(self, event):
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_F3:
+            self.performance_enabled = not self.performance_enabled
+            self.performance.clear()
+            return
         if event.type == pygame.KEYDOWN and event.key in (pygame.K_y, pygame.K_h):
             self.specialize_selected("power" if event.key == pygame.K_y else "utility")
             return
@@ -272,10 +282,21 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
                 dt = self.clock.tick(settings.FPS) / 1000
                 self.handle_events()
                 self.audio.sync(self.screen_state.name, self.victory)
+                measuring = self.performance_enabled and self.screen_state == Screen.PLAYING
+                if measuring:
+                    update_start = perf_counter()
                 if self.screen_state == Screen.PLAYING:
                     for _ in range(self.speed):
                         self.update(min(dt, 0.05))
-                self.render()
+                if measuring:
+                    render_start = perf_counter()
+                    self.render()
+                    self.performance.record(
+                        (render_start - update_start) * 1000,
+                        (perf_counter() - render_start) * 1000,
+                    )
+                else:
+                    self.render()
         finally:
             self.save_preferences()
             pygame.quit()

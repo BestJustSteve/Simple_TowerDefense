@@ -1,0 +1,103 @@
+{
+  "name": "Four Lane Stress Test",
+  "columns": 26,
+  "rows": 16,
+  "tile_size": 40,
+  "starting_gold": 10000,
+  "starting_lives": 100,
+  "path": [
+    [
+      0,
+      2
+    ],
+    [
+      25,
+      2
+    ]
+  ],
+  "additional_paths": [
+    [
+      [
+        0,
+        6
+      ],
+      [
+        25,
+        6
+      ]
+    ],
+    [
+      [
+        0,
+        10
+      ],
+      [
+        25,
+        10
+      ]
+    ],
+    [
+      [
+        0,
+        14
+      ],
+      [
+        25,
+        14
+      ]
+    ]
+  ],
+  "waves": [
+    {
+      "interval": 0.1,
+      "groups": [
+        {
+          "enemy": "grunt",
+          "count": 125
+        },
+        {
+          "enemy": "runner",
+          "count": 125
+        }
+      ]
+    },
+    {
+      "interval": 0.1,
+      "groups": [
+        {
+          "enemy": "guard",
+          "count": 100
+        },
+        {
+          "enemy": "tank",
+          "count": 100
+        },
+        {
+          "enemy": "healer",
+          "count": 50
+        }
+      ]
+    },
+    {
+      "interval": 0.1,
+      "groups": [
+        {
+          "enemy": "grunt",
+          "count": 100
+        },
+        {
+          "enemy": "runner",
+          "count": 100
+        },
+        {
+          "enemy": "tank",
+          "count": 40
+        },
+        {
+          "enemy": "boss",
+          "count": 10
+        }
+      ]
+    }
+  ]
+}
