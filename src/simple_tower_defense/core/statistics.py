@@ -42,8 +42,8 @@ ACHIEVEMENTS = (
         25,
     ),
     ("campaign1", "First Step", "Complete 1 Campaign stage", "stages", 1),
-    ("campaign5", "Conqueror", "Complete all 5 Campaign stages", "stages", 5),
-    ("stars15", "Perfect Campaign", "Earn all 15 Campaign stars", "stars", 15),
+    ("campaign5", "Conqueror", "Complete the original 5 Campaign stages", "stages", 5),
+    ("stars15", "Perfect Campaign", "Earn the original 15 Campaign stars", "original_stars", 15),
     ("creator", "Cartographer", "Save or import 1 custom map", "maps", 1),
     ("custom_play", "Playtester", "Finish 1 custom-map run", "custom_runs", 1),
 )
@@ -127,6 +127,9 @@ def progress(data, records, map_count):
     )
     values["stages"] = campaign.completed_stages(records)
     values["stars"] = campaign.experience(records) // 100
+    values["original_stars"] = sum(
+        campaign.stage_stars(records, stage) for stage in campaign.ORIGINAL_STAGES
+    )
     values["maps"] = map_count
     return values
 

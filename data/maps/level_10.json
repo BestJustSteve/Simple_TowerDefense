@@ -1,0 +1,91 @@
+{
+  "id": "level_10",
+  "name": "Ember Bastion",
+  "description": "Three independent ash-covered lanes lead to the final stand.",
+  "theme": "volcanic_wasteland",
+  "columns": 26,
+  "rows": 16,
+  "tile_size": 40,
+  "starting_gold": 450,
+  "starting_lives": 30,
+  "path": [
+    [
+      0,
+      2
+    ],
+    [
+      8,
+      2
+    ],
+    [
+      8,
+      4
+    ],
+    [
+      18,
+      4
+    ],
+    [
+      18,
+      1
+    ],
+    [
+      25,
+      1
+    ]
+  ],
+  "additional_paths": [
+    [
+      [
+        0,
+        7
+      ],
+      [
+        6,
+        7
+      ],
+      [
+        6,
+        9
+      ],
+      [
+        16,
+        9
+      ],
+      [
+        16,
+        7
+      ],
+      [
+        25,
+        7
+      ]
+    ],
+    [
+      [
+        0,
+        13
+      ],
+      [
+        10,
+        13
+      ],
+      [
+        10,
+        11
+      ],
+      [
+        21,
+        11
+      ],
+      [
+        21,
+        14
+      ],
+      [
+        25,
+        14
+      ]
+    ]
+  ]
+}

@@ -6,7 +6,7 @@ from typing import Final
 from simple_tower_defense.resources import resource_root
 
 TITLE: Final[str] = "Simple Tower Defense"
-VERSION: Final[str] = "2.0.0"
+VERSION: Final[str] = "2.1.0"
 SCREEN_WIDTH: Final[int] = 1280
 SCREEN_HEIGHT: Final[int] = 720
 FPS: Final[int] = 60

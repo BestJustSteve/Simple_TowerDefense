@@ -6,6 +6,7 @@ from math import sin
 import pygame
 
 from simple_tower_defense import settings
+from simple_tower_defense.core import themes
 
 
 @lru_cache(maxsize=128)
@@ -19,7 +20,9 @@ def sprite(name: str, size: int) -> pygame.Surface | None:
 
 
 @lru_cache(maxsize=64)
-def route_border(size: int, edges: tuple[bool, bool, bool, bool]) -> pygame.Surface:
+def route_border(
+    size: int, edges: tuple[bool, bool, bool, bool], color: themes.RGBA = themes.DEFAULT.shoulder
+) -> pygame.Surface:
     """Shade exposed road edges (north, east, south, west), not connected tiles."""
     overlay = pygame.Surface((size, size), pygame.SRCALPHA)
     width = max(1, size // 12)
@@ -31,24 +34,26 @@ def route_border(size: int, edges: tuple[bool, bool, bool, bool]) -> pygame.Surf
     )
     for exposed, strip in zip(edges, strips, strict=True):
         if exposed:
-            pygame.draw.rect(overlay, (46, 39, 32, 140), strip)
+            pygame.draw.rect(overlay, color, strip)
     return overlay
 
 
 def draw_terrain(screen: pygame.Surface, game_map) -> None:
     """Retain original fallback terrain, then draw textures and route shoulders."""
     game_map.draw(screen)
+    theme = getattr(game_map, "theme", themes.DEFAULT)
     size = game_map.tile_size
     path = set(game_map.path_tiles)
-    spawns = getattr(game_map, "spawn_tiles", {tuple(game_map.path[0])})
-    exits = getattr(game_map, "exit_tiles", {tuple(game_map.path[-1])})
+    primary = game_map.path
+    spawns = getattr(game_map, "spawn_tiles", {tuple(primary[0])} if primary else set())
+    exits = getattr(game_map, "exit_tiles", {tuple(primary[-1])} if primary else set())
     tile_routes = getattr(game_map, "tile_routes", {})
     for y in range(game_map.rows):
         for x in range(game_map.columns):
             position = (x, y)
             is_road = position in path
             kind = "path" if is_road else "grass"
-            name = f"{kind}_{(x * 17 + y * 31 + x * y) % 4}"
+            name = theme.terrain_asset(kind, (x * 17 + y * 31 + x * y) % 4)
             if position in spawns:
                 name = "spawn"
             elif position in exits:
@@ -58,7 +63,7 @@ def draw_terrain(screen: pygame.Surface, game_map) -> None:
             if image is not None:
                 screen.blit(image, dest)
             elif is_road and len(getattr(game_map, "routes", [])) > 1:
-                color = settings.PATH_COLOR
+                color = theme.road
                 if position in spawns:
                     color = settings.SPAWN_COLOR
                 elif position in exits:
@@ -72,7 +77,7 @@ def draw_terrain(screen: pygame.Surface, game_map) -> None:
                     (x, y + 1) not in road,
                     (x - 1, y) not in road and position not in spawns,
                 )
-                screen.blit(route_border(size, edges), dest)
+                screen.blit(route_border(size, edges, theme.shoulder), dest)
 
 
 @lru_cache(maxsize=8)
@@ -83,6 +88,28 @@ def shadow(width: int, height: int) -> pygame.Surface:
     inner = surface.get_rect().inflate(-4, -4)
     pygame.draw.ellipse(surface, (10, 19, 17, 115), inner)
     return surface
+
+
+@lru_cache(maxsize=32)
+def cardinal_rotation(image: pygame.Surface, angle: float) -> pygame.Surface:
+    """Reuse exact orthogonal enemy rotations; arbitrary angles still rotate normally."""
+    return pygame.transform.rotate(image, angle)
+
+
+@lru_cache(maxsize=8)
+def range_overlay(radius: int) -> pygame.Surface:
+    """Reuse the exact translucent range graphic for a given integer radius."""
+    overlay = pygame.Surface((2 * radius + 2, 2 * radius + 2), pygame.SRCALPHA)
+    pygame.draw.circle(
+        overlay,
+        (*settings.TOWER_RANGE_COLOR, settings.TOWER_RANGE_ALPHA),
+        (radius + 1, radius + 1),
+        radius,
+    )
+    pygame.draw.circle(
+        overlay, (*settings.TOWER_RANGE_COLOR, 160), (radius + 1, radius + 1), radius, 1
+    )
+    return overlay
 
 
 def draw_tower_sprite(screen, tower) -> bool:
@@ -111,7 +138,11 @@ def draw_enemy_sprite(screen, enemy) -> bool:
     if 0 <= enemy.waypoint_index < len(enemy.waypoints):
         direction = enemy.waypoints[enemy.waypoint_index] - enemy.position
         if direction.length_squared():
-            image = pygame.transform.rotate(image, direction.angle_to(pygame.Vector2(0, -1)))
+            angle = direction.angle_to(pygame.Vector2(0, -1))
+            if direction.x == 0 or direction.y == 0:
+                image = cardinal_rotation(image, angle)
+            else:
+                image = pygame.transform.rotate(image, angle)
     center = (int(enemy.position.x), int(enemy.position.y))
     ground = shadow(28, 14)
     screen.blit(ground, ground.get_rect(center=(center[0] + 2, center[1] + 9)))

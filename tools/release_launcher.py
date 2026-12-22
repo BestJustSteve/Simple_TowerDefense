@@ -52,6 +52,53 @@ def smoke_v2(game):
         raise RuntimeError("Multi-route spawning smoke test failed.")
 
 
+def smoke_themes(game):
+    """Require native artwork and exercise every theme in the editor and gameplay."""
+    import pygame
+
+    from simple_tower_defense import settings
+    from simple_tower_defense.core import themes
+    from simple_tower_defense.ui.environment import decoration_names
+
+    for theme in themes.THEMES.values():
+        for name in decoration_names(theme.id):
+            path = settings.ASSETS_DIRECTORY / "images" / f"{name}.png"
+            if not path.is_file() or pygame.image.load(str(path)).get_size() != (40, 40):
+                raise RuntimeError(f"Missing or invalid decoration artwork: {name}")
+        for kind in ("grass", "path"):
+            for variant in range(4):
+                name = theme.terrain_asset(kind, variant)
+                path = settings.ASSETS_DIRECTORY / "images" / f"{name}.png"
+                if not path.is_file() or pygame.image.load(str(path)).get_size() != (40, 40):
+                    raise RuntimeError(f"Missing or invalid themed artwork: {name}")
+        game.editor.name = f"{theme.label} smoke"
+        game.editor.theme = themes.DEFAULT
+        # Exercise the same interactive theme cycle used by mouse and keyboard.
+        for _ in range(tuple(themes.THEMES).index(theme.id)):
+            game.editor.cycle_theme()
+        game.editor.routes = [[[0, 3], [25, 3]], [[0, 12], [25, 12]]]
+        game.editor.active_route = 0
+        game.editor.wave_editor.load(None)
+        game.editor.artwork = True
+        game.editor.draw()
+        preview_layout = game.editor.preview.environment.decorations
+        game.editor.toggle_artwork()
+        game.editor.draw()
+        game.editor.toggle_artwork()
+        game.editor.play("Classic")
+        if game.game_map.theme != theme:
+            raise RuntimeError(f"Theme smoke test failed: {theme.id}")
+        layout = game.environment.decorations
+        if layout != preview_layout:
+            raise RuntimeError(f"Editor scenery mismatch: {theme.id}")
+        game.environment.advance(0.05)
+        game.render()
+        if not game.save_checkpoint() or not game.continue_game():
+            raise RuntimeError(f"Themed checkpoint failed: {theme.id}")
+        if game.game_map.theme != theme or game.environment.decorations != layout:
+            raise RuntimeError(f"Themed checkpoint mismatch: {theme.id}")
+
+
 def smoke_test() -> None:
     """Load all maps and verify packaged graphics and audio."""
     os.environ["SDL_VIDEODRIVER"] = "dummy"
@@ -61,13 +108,18 @@ def smoke_test() -> None:
         import pygame
 
         from simple_tower_defense import settings
+        from simple_tower_defense.core import difficulty
         from simple_tower_defense.game import Game
 
         try:
             game = Game()
-            for index in range(1, 6):
-                game.reset_level(settings.MAPS_DIRECTORY / f"level_{index:02}.json")
+            for filename in difficulty.LEVELS:
+                game.reset_level(settings.MAPS_DIRECTORY / filename)
                 game.render()
+                if not game.save_checkpoint() or not game.continue_game():
+                    raise RuntimeError(f"Built-in checkpoint failed: {filename}")
+                if game.current_map.name != filename:
+                    raise RuntimeError(f"Built-in checkpoint mismatch: {filename}")
             images = list((settings.ASSETS_DIRECTORY / "images").glob("*.png"))
             sounds = list((settings.ASSETS_DIRECTORY / "sounds").glob("*.wav"))
             if len(images) < 31 or len(sounds) < 17:
@@ -113,6 +165,7 @@ def smoke_test() -> None:
             game.render()
             game.render()
             smoke_v2(game)
+            smoke_themes(game)
         finally:
             pygame.quit()
 

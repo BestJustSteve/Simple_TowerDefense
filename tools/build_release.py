@@ -21,12 +21,15 @@ def main() -> None:
         raise SystemExit("64-bit Python is required.")
     metadata = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     version = metadata["project"]["version"]
-    if version != "2.0.0":
+    if version != "2.1.0":
         raise SystemExit("Update the build version metadata before building a different version.")
+    from verify_release import verify_metadata
+
     from simple_tower_defense.settings import VERSION
 
     if VERSION != version:
         raise SystemExit("Package and application versions differ.")
+    verify_metadata(ROOT)
     output = ROOT / "release"
     output.mkdir(exist_ok=True)
     work = ROOT / "build" / "release"
@@ -78,6 +81,8 @@ def main() -> None:
     for name in ("README.md", "RELEASE_NOTES.md", "THIRD_PARTY_NOTICES.md", "LICENSE"):
         if (ROOT / name).is_file():
             shutil.copy2(ROOT / name, bundle / name)
+    for directory in ("docs", "examples"):
+        shutil.copytree(ROOT / directory, bundle / directory, dirs_exist_ok=True)
     for package in ("pygame", "pyinstaller", "pyinstaller-hooks-contrib"):
         dist = importlib.metadata.distribution(package)
         for item in dist.files or ():
