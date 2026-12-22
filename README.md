@@ -3,15 +3,15 @@
 [![Continuous Integration](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![Pygame](https://img.shields.io/badge/Pygame-2.6.1-green)
-![Version](https://img.shields.io/badge/Version-2.0.0-orange)
+![Version](https://img.shields.io/badge/Version-2.1.0-orange)
 
 A modular 2D tower defense strategy game built with Python and Pygame. Defend a battlefield, purchase and upgrade towers, and survive configured waves in Classic mode, keep defending in Endless mode, or unlock stages and towers in Campaign mode. The project emphasizes configuration-driven mechanics, object-oriented design, and automated testing.
 
 ## Development Status
 
-- Version: 2.0.0
-- Milestone: Phase 8.6 — Balance, performance and compatibility (v2.1.0 development)
-- Status: v2.0.0 is published. This branch contains unreleased v2.1.0 development changes. Package, Windows and release workflow metadata remain at 2.0.0 until final release preparation.
+- Version: 2.1.0
+- Milestone: Phase 8.7 — Final release preparation (v2.1.0)
+- Status: Version 2.1.0 release metadata is aligned. The Windows archive is available on GitHub Releases after the release is published; v2.0.0 remains available as the previous stable release.
 
 ## Features
 
@@ -321,16 +321,16 @@ Custom sequences are used only for Classic custom maps. Endless ignores the embe
 
 ## Download and Play (Windows x64)
 
-For the published stable v2.0.0 release, obtain `Simple_TowerDefense_v2.0.0_Windows_x64.zip` and `SHA256SUMS.txt` from the [GitHub Releases page](https://github.com/BestJustSteve/Simple_TowerDefense/releases). No Python installation is required. Extract the entire ZIP, open the `SimpleTowerDefense` folder, and double-click `SimpleTowerDefense.exe`. Keep `_internal` alongside the executable. The executable is unsigned; Windows may show a reputation warning. Verify the origin and checksum before running.
+For v2.1.0 after publication, obtain `Simple_TowerDefense_v2.1.0_Windows_x64.zip` and `SHA256SUMS.txt` from the [GitHub Releases page](https://github.com/BestJustSteve/Simple_TowerDefense/releases). No Python installation is required. Extract the entire ZIP, open the `SimpleTowerDefense` folder, and double-click `SimpleTowerDefense.exe`. Keep `_internal` alongside the executable. The executable is unsigned; Windows may show a reputation warning. Verify the origin and checksum before running.
 
 From PowerShell in the download directory:
 
 ```powershell
-Get-FileHash .\Simple_TowerDefense_v2.0.0_Windows_x64.zip -Algorithm SHA256
+Get-FileHash .\Simple_TowerDefense_v2.1.0_Windows_x64.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
-Compare the complete hash values (case-insensitive). A matching hash detects corruption relative to the published checksum; it is not a digital signature. Existing local saves remain outside the application folder.
+Compare the complete hash values (case-insensitive). A matching hash detects corruption relative to the published checksum; it is not a digital signature. Existing local saves remain outside the application folder. Close the game and back up your entire save directory before upgrading. v2.0.0 schema-2 saves and supported legacy schema-1 migrations remain readable. Previously saved towers use the newly tuned combat stats without changing their purchase investment. Maps and checkpoints using new themes or stages may not be readable in older versions; use an untouched pre-upgrade backup when downgrading.
 
 ## Installation from Source
 
@@ -762,7 +762,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Twenty-six Phase 7.8 cases cover ordered spatial queries, adaptive thresholds, bounded metrics, targeting parity, healing parity, direct and multi-target impacts, terrain cache invalidation and diagnostics. Twenty-seven Phase 7.9 cases cover schema migration, exact backups, checksums, corrupted/future documents, write failures, explicit recovery, preferences, statistics and custom-map checkpoint compatibility. Five Phase 7.10 release-verification cases cover metadata alignment, archive structure, checksum mismatch, missing release notes and invalid manifest filenames. Phase 8.1 adds 24 regression cases covering default map compatibility, accepted and invalid theme IDs, legacy custom-map hashes, themed revisions, fallback palettes, texture lookup, cache invalidation, editor import and themed/legacy checkpoint restoration. Phase 8.2 adds 14 regression cases covering native opacity and dimensions, variant uniqueness, deterministic generator pixel parity, real terrain rendering, theme cache invalidation and protection of legacy files when generating new art. Phase 8.3 adds 24 regression cases covering geometry, wave selection, all new map checkpoint/spawn paths, legacy campaign rewards and achievements, new records, level button layout and records paging. The existing full-Campaign test now expects ten stages. Phase 8.4 adds 24 regression cases covering all five artwork sets, generator parity, deterministic layout on all ten maps, isolated RNG, custom map identity, particle bounds, clipping, missing artwork, construction and sale, checkpoint parity, terrain cache reuse and frame-speed-independent pause behavior. Phase 8.5 adds 24 regression cases covering preview pixel parity across five themes, incomplete drafts, theme and grid controls, cache reuse, early waypoint validation, route controls, layout fit, immutable themed revisions, preserved waves and modal shortcut isolation. Phase 8.6 adds 32 regression cases covering tuned tower stats and original prices, specialized checkpoint investment, exact cardinal rotation and range overlay pixel parity, cache capacity, five targeting modes, probe isolation/determinism and all ten map/wave bounds. Expected total: 457 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Twenty-six Phase 7.8 cases cover ordered spatial queries, adaptive thresholds, bounded metrics, targeting parity, healing parity, direct and multi-target impacts, terrain cache invalidation and diagnostics. Twenty-seven Phase 7.9 cases cover schema migration, exact backups, checksums, corrupted/future documents, write failures, explicit recovery, preferences, statistics and custom-map checkpoint compatibility. Five Phase 7.10 release-verification cases cover metadata alignment, archive structure, checksum mismatch, missing release notes and invalid manifest filenames. Phase 8.1 adds 24 regression cases covering default map compatibility, accepted and invalid theme IDs, legacy custom-map hashes, themed revisions, fallback palettes, texture lookup, cache invalidation, editor import and themed/legacy checkpoint restoration. Phase 8.2 adds 14 regression cases covering native opacity and dimensions, variant uniqueness, deterministic generator pixel parity, real terrain rendering, theme cache invalidation and protection of legacy files when generating new art. Phase 8.3 adds 24 regression cases covering geometry, wave selection, all new map checkpoint/spawn paths, legacy campaign rewards and achievements, new records, level button layout and records paging. The existing full-Campaign test now expects ten stages. Phase 8.4 adds 24 regression cases covering all five artwork sets, generator parity, deterministic layout on all ten maps, isolated RNG, custom map identity, particle bounds, clipping, missing artwork, construction and sale, checkpoint parity, terrain cache reuse and frame-speed-independent pause behavior. Phase 8.5 adds 24 regression cases covering preview pixel parity across five themes, incomplete drafts, theme and grid controls, cache reuse, early waypoint validation, route controls, layout fit, immutable themed revisions, preserved waves and modal shortcut isolation. Phase 8.6 adds 32 regression cases covering tuned tower stats and original prices, specialized checkpoint investment, exact cardinal rotation and range overlay pixel parity, cache capacity, five targeting modes, probe isolation/determinism and all ten map/wave bounds. Phase 8.7 adds 15 regression cases for missing expansion resources, missing shipped docs/examples, unsafe or duplicate ZIP paths, empty required files and stale release metadata. Expected total: 472 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -783,17 +783,17 @@ python tools/build_release.py
 python tools/verify_release.py --artifacts
 ```
 
-PyInstaller 6.22.3 creates a one-directory application with a windowed launcher, icon and Windows version metadata. The build bundles assets and data, launches the frozen application from a temporary working directory with isolated save storage, loads, renders and checks checkpoints on all ten built-in maps, decodes PNG/WAV resources and checks checkpoint save/restore, including Endless, Campaign and custom maps, and verifies statistics checkpoint persistence and dashboard rendering. The v2.0.0 smoke test also exercises a two-route custom Classic map with custom waves, exact schema-1 checkpoint preservation and migration, schema-2 restoration, and alternating route spawns. Phase 8.2 additionally requires every themed PNG and checks rendering and checkpoint restoration for all four new environments. Phase 8.4 additionally requires all fifteen decoration PNGs and checks scenery layout parity across themed checkpoint restoration. Phase 8.5 exercises both editor views and checks scenery parity with gameplay across all five environments. A successful smoke test produces the release ZIP and SHA-256 checksum in `release/`. Intermediate files are under `build/release/`; these directories are ignored by Git. The smoke test does not replace interactive gameplay, real audio hardware or clean-machine testing.
+PyInstaller 6.22.3 creates a one-directory application with a windowed launcher, icon and Windows version metadata. The build bundles assets and data, docs and example maps/waves, launches the frozen application from a temporary working directory with isolated save storage, loads, renders and checks checkpoints on all ten built-in maps, decodes PNG/WAV resources and checks checkpoint save/restore, including Endless, Campaign and custom maps, and verifies statistics checkpoint persistence and dashboard rendering. The v2.0.0 smoke test also exercises a two-route custom Classic map with custom waves, exact schema-1 checkpoint preservation and migration, schema-2 restoration, and alternating route spawns. Phase 8.2 additionally requires every themed PNG and checks rendering and checkpoint restoration for all four new environments. Phase 8.4 additionally requires all fifteen decoration PNGs and checks scenery layout parity across themed checkpoint restoration. Phase 8.5 exercises both editor views and checks scenery parity with gameplay across all five environments. A successful smoke test produces the release ZIP and SHA-256 checksum in `release/`. Intermediate files are under `build/release/`; these directories are ignored by Git. The smoke test does not replace interactive gameplay, real audio hardware or clean-machine testing.
 
-The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v2.0.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
+The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v2.1.0`. It validates source, builds and smoke-tests on Windows x64, and uploads only the explicitly named v2.1.0 ZIP and SHA-256 manifest as an artifact. Manual branch builds do not create a draft release. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
 
-During Phase 8 development, local builds are development-only smoke tests, although the version remains 2.0.0; never replace the published v2.0.0 artifacts. Release verification checks the package, application, Windows version information, release workflow, README and release notes. Artifact verification checks the SHA-256 manifest, ZIP integrity and expected bundle paths; it does not authenticate the publisher or replace executable testing. Complete [the release checklist](docs/RELEASE_CHECKLIST.md) before tagging or publishing. Do not recreate the v1.5.0 or v2.0.0 tags.
+During Phase 8.7, local builds use 2.1.0 metadata and are pre-publication candidates. Do not overwrite previous public releases. After validation, merge the integration branch into main and tag the validated main commit v2.1.0. Release verification checks the package, application, Windows version information, release workflow, README and release notes. Artifact verification checks the exact SHA-256 manifest filename, ZIP integrity, member paths and the full source resource/documentation inventory; it does not authenticate the publisher or replace executable testing. Complete [the release checklist](docs/RELEASE_CHECKLIST.md) before tagging or publishing. Do not recreate the v1.5.0 or v2.0.0 tags.
 
 The build uses PyInstaller's frozen resource directory for read-only assets and the existing user data directory for saves. Phase 7.9 recognizes legacy schema-1 and current schema-2 player documents. See `RELEASE_NOTES.md` and `THIRD_PARTY_NOTICES.md`.
 
 ## Development Workflow
 
-For the v2.1.0 development cycle, use `development/v2.1.0` as an integration branch based on the published v2.0.0 tag. Create short-lived feature branches from it; validate locally, commit and push, open a pull request targeting the integration branch, verify push CI and merge. The existing pull-request workflow targets main, so integration-branch PRs rely on push CI unless workflow filters are explicitly expanded later. Keep main and the v2.0.0 release stable. Do not create or overwrite a release tag until the final v2.1.0 release milestone updates the metadata and validates the complete product.
+For the v2.1.0 development cycle, use `development/v2.1.0` as an integration branch based on the published v2.0.0 tag. Create short-lived feature branches from it; validate locally, commit and push, open a pull request targeting the integration branch, verify push CI and merge. The existing pull-request workflow targets main, so integration-branch PRs rely on push CI unless workflow filters are explicitly expanded later. Keep main stable until the integration PR is ready; preserve the v2.0.0 release. At Phase 8.7, validate the complete product, merge the integration branch into main, verify CI and create the new v2.1.0 tag once; never overwrite existing tags.
 
 ## Development Roadmap
 
@@ -830,7 +830,7 @@ For the v2.1.0 development cycle, use `development/v2.1.0` as an integration bra
 - Phase 8.4 (v2.1.0 development): Environmental decorations.
 - Phase 8.5 (v2.1.0 development): Custom map editor enhancements.
 - Phase 8.6 (v2.1.0 development): Balance, performance and compatibility.
-- Planned Phase 8.7: Final testing and v2.1.0 release.
+- Phase 8.7 (v2.1.0): Final testing, release metadata and distribution verification.
 
 ## Known Limitations
 
@@ -862,7 +862,15 @@ For the v2.1.0 development cycle, use `development/v2.1.0` as an integration bra
 
 ## Changelog
 
-### Unreleased — Phase 8.6
+### 2.1.0 — Phase 8.7
+
+- Align package, application, Windows executable and release workflow metadata at 2.1.0.
+- Require every source resource and shipped documentation/example file in the release ZIP; reject empty required members and unsafe or duplicate archive paths.
+- Include documentation and example maps/waves with the distribution.
+- Publish only the explicitly named v2.1.0 ZIP and SHA-256 manifest to the draft release.
+- Update release notes and the owner release checklist; add 15 regression cases (472 total).
+
+### 2.1.0 — Phase 8.6
 
 - Improve Cannon, Lightning, Sniper and Rapid tower base combat values while preserving economy and existing save compatibility.
 - Add deterministic gameplay balance probes and a paired cached/uncached crowded-battlefield render benchmark.
@@ -870,7 +878,7 @@ For the v2.1.0 development cycle, use `development/v2.1.0` as an integration bra
 - Document automated balance outcomes, remaining Expert challenge and measured performance limitations.
 - Add 32 regression cases; preserve all map and wave files, record keys, save schema and v2.0.0 release metadata.
 
-### Unreleased — Phase 8.5
+### 2.1.0 — Phase 8.5
 
 - Add interactive theme cycling, artwork/grid view switching and mouse-accessible route selection, addition and removal.
 - Render all five themes with actual terrain textures and deterministic scenery in a cached editor preview, even for incomplete drafts.
@@ -879,7 +887,7 @@ For the v2.1.0 development cycle, use `development/v2.1.0` as an integration bra
 - Expand release smoke testing to both editor views and preview/gameplay scenery parity.
 - Add 24 regression cases; retain the existing map and save formats and v2.0.0 release metadata.
 
-### Unreleased — Phase 8.4
+### 2.1.0 — Phase 8.4
 
 - Add fifteen original transparent scenery sprites for all five themes and their reproducible Pygame generator.
 - Place bounded theme-specific scenery deterministically on buildable tiles; hide it under occupied tiles.
@@ -888,7 +896,7 @@ For the v2.1.0 development cycle, use `development/v2.1.0` as an integration bra
 - Require decoration artwork in release smoke tests and verify scenery layout across checkpoint restoration.
 - Add 24 automated regression cases.
 
-### Unreleased — Phase 8.3
+### 2.1.0 — Phase 8.3
 
 - Add five themed built-in maps, five ten-wave configurations and dual/triple-route challenges.
 - Expand the level selector to ten maps and page the Records screen in sets of five, with arrow-key navigation.
@@ -897,7 +905,7 @@ For the v2.1.0 development cycle, use `development/v2.1.0` as an integration bra
 - Add 24 regression cases and update the existing full-Campaign test.
 - Retain original map/wave files, player schema 2 and v2.0.0 release metadata.
 
-### Unreleased — Phase 8.2
+### 2.1.0 — Phase 8.2
 
 - Add 32 original 40×40 terrain texture PNGs for Woodlands, Desert, Frozen Highlands and Volcanic Wasteland.
 - Add a deterministic standard-library-only asset generator and verify native texture dimensions, opacity, variant diversity and pixel parity.
@@ -905,7 +913,7 @@ For the v2.1.0 development cycle, use `development/v2.1.0` as an integration bra
 - Extend release-launcher smoke testing to require theme PNGs, render each new environment and restore its checkpoint.
 - Preserve all original Grasslands and unit sprites, gameplay values, map identities, save schema and v2.0.0 release metadata.
 
-### Unreleased — Phase 8.1
+### 2.1.0 — Phase 8.1
 
 - Add immutable registry for five cosmetic environmental themes with safe asset naming.
 - Preserve default/legacy map hashes and store non-default theme IDs in custom-map revisions.

@@ -9,7 +9,7 @@ from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 ARCHIVE = f"Simple_TowerDefense_v{VERSION}_Windows_x64.zip"
 
 
@@ -40,20 +40,75 @@ def verify_metadata(root):
     ]
     require(versions == [VERSION], "Incorrect application VERSION.")
     windows = read("tools/version_info.txt")
+    version_tuple = r"\s*,\s*".join((*VERSION.split("."), "0"))
     for key in ("filevers", "prodvers"):
-        pattern = rf"{key}\s*=\s*\(\s*2,\s*0,\s*0,\s*0\s*\)"
+        pattern = rf"{key}\s*=\s*\(\s*{version_tuple}\s*\)"
         require(re.search(pattern, windows), f"Incorrect Windows {key}.")
     for key in ("FileVersion", "ProductVersion"):
-        pattern = rf"""StringStruct\(['"]{key}['"],\s*['"]2\.0\.0['"]\)"""
+        pattern = rf"""StringStruct\(['"]{key}['"],\s*['"]{re.escape(VERSION)}['"]\)"""
         require(re.search(pattern, windows), f"Incorrect Windows {key} string.")
     workflow = read(".github/workflows/release.yml")
-    for marker in ("v2.0.0", "refs/tags/v2.0.0", "gh release create v2.0.0"):
+    tag = f"v{VERSION}"
+    for marker in (
+        f"tags: ['{tag}']",
+        f"refs/tags/{tag}",
+        f"gh release create {tag}",
+        f"release/{ARCHIVE}",
+        "release/SHA256SUMS.txt",
+        "--verify-tag --draft",
+        f"Simple Tower Defense {tag}",
+    ):
         require(marker in workflow, f"Missing release workflow marker: {marker}")
-    require("v1.5.0" not in workflow, "Stale release workflow tag.")
+    require("v1.5.0" not in workflow and "v2.0.0" not in workflow, "Stale release workflow tag.")
+    require("release/*" not in workflow, "Release workflow must select the exact assets.")
     build = read("tools/build_release.py")
-    require(VERSION in build and "1.5.0" not in build, "Incorrect build version guard.")
-    require("Version-2.0.0" in read("README.md"), "Incorrect README version badge.")
-    require("v2.0.0" in read("RELEASE_NOTES.md"), "Incorrect release notes.")
+    require(f'if version != "{VERSION}":' in build, "Incorrect build version guard.")
+    require(f"Version-{VERSION}" in read("README.md"), "Incorrect README version badge.")
+    require(
+        read("RELEASE_NOTES.md").partition("\n")[0] == f"# Simple Tower Defense {tag}",
+        "Incorrect release notes title.",
+    )
+
+
+def required_bundle_files(root=ROOT):
+    """Return the complete source data/artwork and shipped documentation inventory."""
+    names = ["SimpleTowerDefense.exe", "README.md", "RELEASE_NOTES.md", "THIRD_PARTY_NOTICES.md"]
+    extensions = {
+        "assets": {".png", ".ico", ".wav"},
+        "data": {".json"},
+        "docs": {".md"},
+        "examples": {".json"},
+    }
+    for folder, suffixes in extensions.items():
+        directory = root / folder
+        require(directory.is_dir(), f"Missing source directory: {folder}.")
+        prefix = "_internal/" if folder in ("assets", "data") else ""
+        names.extend(
+            prefix + path.relative_to(root).as_posix()
+            for path in sorted(directory.rglob("*"))
+            if path.is_file() and path.suffix.lower() in suffixes
+        )
+    if (root / "LICENSE").is_file():
+        names.append("LICENSE")
+    return tuple(names)
+
+
+def verify_zip_paths(bundle):
+    """Reject ambiguous or unsafe member names before inspecting the inventory."""
+    seen = set()
+    for info in bundle.infolist():
+        name = info.orig_filename
+        parts = name.rstrip("/").split("/")
+        require(
+            parts[0] == "SimpleTowerDefense"
+            and all(part not in ("", ".", "..") for part in parts)
+            and ":" not in name
+            and "\\" not in name,
+            f"Unsafe archive member: {name}",
+        )
+        normalized = name.rstrip("/").casefold()
+        require(normalized not in seen, f"Duplicate archive member: {name}")
+        seen.add(normalized)
 
 
 def verify_artifacts(directory):
@@ -65,24 +120,12 @@ def verify_artifacts(directory):
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     require(digest == match[1].lower(), "Release ZIP checksum mismatch.")
     with ZipFile(archive) as bundle:
+        verify_zip_paths(bundle)
         names = set(bundle.namelist())
         base = "SimpleTowerDefense/"
-        for name in (
-            "SimpleTowerDefense.exe",
-            "README.md",
-            "RELEASE_NOTES.md",
-            "THIRD_PARTY_NOTICES.md",
-        ):
+        for name in required_bundle_files():
             require(base + name in names, f"Missing packaged {name}.")
-        for prefix in (
-            "_internal/assets/images/",
-            "_internal/assets/sounds/",
-            "_internal/data/maps/",
-        ):
-            require(
-                any(n.startswith(base + prefix) and not n.endswith("/") for n in names),
-                f"Missing packaged {prefix}.",
-            )
+            require(bundle.getinfo(base + name).file_size > 0, f"Empty packaged {name}.")
         require(bundle.testzip() is None, "Release ZIP contains damaged files.")
 
 
