@@ -5,15 +5,17 @@
 ![Pygame](https://img.shields.io/badge/Pygame-2.6.1-green)
 ![Version](https://img.shields.io/badge/Version-1.5.0-orange)
 
-A modular 2D tower defense strategy game built with Python and Pygame. Defend a battlefield, purchase and upgrade towers, and survive ten waves in Classic mode, keep defending in Endless mode, or unlock stages and towers in Campaign mode. The project emphasizes configuration-driven mechanics, object-oriented design, and automated testing.
+A modular 2D tower defense strategy game built with Python and Pygame. Defend a battlefield, purchase and upgrade towers, and survive configured waves in Classic mode, keep defending in Endless mode, or unlock stages and towers in Campaign mode. The project emphasizes configuration-driven mechanics, object-oriented design, and automated testing.
 
 ## Development Status
 
 - Version: 1.5.0
-- Milestone: Phase 7.6 — Multiple Enemy Paths (v2.0.0 development)
+- Milestone: Phase 7.7 — Custom Wave Editor (v2.0.0 development)
 - Status: Unreleased development work based on v1.5.0. The package and Windows build metadata remain at 1.5.0 until the final v2.0.0 release milestone. Do not tag or publish intermediate development builds.
 
 ## Features
+
+- In-game custom wave editor: ordered enemy groups, adjustable spawn intervals, wave duplication, import/export and preview of enemy counts and spawn duration.
 
 - Custom battlefields with up to four independent enemy routes, round-robin spawning, route-aware targeting, and multi-route editing.
 
@@ -38,7 +40,7 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 - Five selectable targeting priorities and homing projectiles.
 - Splash damage, slowing, chain damage and long-range attacks.
 - Three tower levels, optional level-three specializations, upgrade costs and partial refunds when selling.
-- Gold rewards, player lives, ten configurable Classic waves and generated Endless waves.
+- Gold rewards, player lives, ten default Classic waves, optional custom Classic waves and generated Endless waves.
 - Victory and defeat conditions.
 - GitHub Actions, Ruff, Pytest, coverage reporting and Dependabot.
 
@@ -107,7 +109,7 @@ New achievement notices appear on the result screen, in the editor after saving/
 
 Open **Map Editor** from the main menu. Click a tile on the left edge, then successive waypoints in the same row or column, finishing on the right edge. Grass fills all unused tiles. Right-click or use Undo waypoint to remove the latest point. Clear route removes all waypoints on the active route. Press N to add a route, Tab to switch routes, and Delete to remove the active route (clears it if only one remains). Rename accepts text input (Enter or Escape finishes editing). Gold and Lives buttons cycle starting resources. Difficulty cycles through Easy, Normal, Hard and Expert. Save map validates and saves the design; Next saved map cycles through the local library. Play Classic and Play Endless save the design and start a normal single-slot run, replacing any previous checkpoint. Escape or Main menu returns to the menu; unsaved drafts are retained only for the current application session.
 
-Maps are 26 by 16 tiles with 40-pixel tiles. Each map supports one to four routes. Each route must start on the left edge, exit on the right edge, and consist of continuous orthogonal segments. Routes cannot repeat, cross or share tiles. Names contain 1–32 printable characters, starting gold is 50–10,000 and starting lives are 2–100 before difficulty multipliers. Validation occurs on save, import and checkpoint restoration. Classic custom maps use the original ten-wave configuration; Endless uses dynamic waves. Campaign is reserved for built-in stages.
+Maps are 26 by 16 tiles with 40-pixel tiles. Each map supports one to four routes. Each route must start on the left edge, exit on the right edge, and consist of continuous orthogonal segments. Routes cannot repeat, cross or share tiles. Names contain 1–32 printable characters, starting gold is 50–10,000 and starting lives are 2–100 before difficulty multipliers. Validation occurs on save, import and checkpoint restoration. Classic custom maps use the original ten-wave configuration by default or optional embedded custom waves; Endless uses dynamic waves. Campaign is reserved for built-in stages.
 
 On Windows, custom maps are stored in `%LOCALAPPDATA%\SimpleTowerDefense\custom_maps`. Saved maps have content-derived filenames, so an edited version is saved separately and old checkpoints can still refer to the original. Do not rename or edit saved files in place. To export, copy a JSON file from that folder. To import, place JSON files in `%LOCALAPPDATA%\SimpleTowerDefense\map_imports` and click Import JSON files in the editor. The import button creates the inbox if needed; imported files are left in the inbox and identical maps are deduplicated. Next saved map loads the imported map. On other platforms, these subdirectories are inside the existing save directory. Custom map records are stored independently in records.json and displayed in the Statistics / Achievements dashboard; the original Records screen displays built-in maps only. Removing a custom map file prevents restoration of checkpoints that reference it. Back up the entire save directory to preserve maps and progress.
 
@@ -138,9 +140,35 @@ The optional JSON field `additional_paths` contains up to three additional waypo
 
 A ready-to-import copy lives in `examples/Twin_Crossing.json`. Copy it into the import inbox and load it using Next saved map. In the editor, inactive routes are muted while the active route uses the primary editing colors. All routes display spawn and exit markers in gameplay and block tower placement.
 
-Each wave starts its route rotation at the primary route. Enemies spawn in configured order, assigned round-robin to routes. Wave sizes, intervals, rewards and resources are unchanged. First and Last targeting use the remaining physical route distance rather than waypoint index; other targeting priorities are unchanged. Classic, Endless and the five original built-in maps retain their existing wave definitions. Campaign remains limited to built-in maps.
+Each wave starts its route rotation at the primary route. Enemies spawn in configured order, assigned round-robin to routes. Wave sizes, intervals, rewards and resources are unchanged. First and Last targeting use the remaining physical route distance rather than waypoint index; other targeting priorities are unchanged. Classic defaults, Endless and the five original built-in maps retain their existing wave definitions; custom Classic maps can optionally define waves in Phase 7.7. Campaign remains limited to built-in maps.
 
 Legacy single-route JSON, content identifiers and checkpoints are retained. Additional routes are included in the custom map content identifier; editing them creates a new map, not an overwrite. No checkpoint schema change is required. Back up your saves before moving between releases; older releases do not support multiple routes.
+
+### Custom Wave Editor (Phase 7.7)
+
+From Map Editor, click **W: Wave editor** or press W when not renaming. The modal opens on the same logical canvas. Switch between the original Classic wave sequence and a custom sequence. New custom waves start with five Grunts at a 0.75-second interval; Copy original waves copies the existing ten-wave definition for editing. Add, duplicate, navigate and remove waves; add, remove, reorder and change enemy groups. Click a group or use Previous/Next, choose the enemy type and adjust the count. Adjust the spawn interval in 0.1-second steps. Apply and return updates the current map draft; Cancel or Escape discards changes made within this modal. Save map persists the draft as a content-addressed map. Play Classic saves the map and starts a run.
+
+Each wave supports 1–12 ordered groups and 1–250 total enemies. A custom sequence contains 1–30 waves, with an interval of 0.1–10 seconds per wave. All six existing enemy types are supported: Grunt, Runner, Tank, Healer, Boss and Guard. Validation rejects invalid types, nonfinite intervals, noninteger counts, empty sequences and oversized files. Group order defines the queue; multiple routes still receive enemies round-robin across groups. Difficulty modifiers, normal rewards and enemy ability unlock thresholds remain in effect. Custom waves need not end in a boss. Preview shows the total enemies, selected-wave count and nominal first-to-last spawn span before difficulty scaling; it is not a difficulty prediction.
+
+The map's optional `waves` field is an array using the existing wave configuration structure:
+
+```json
+"waves": [
+  {"interval": 1.2, "groups": [{"enemy": "grunt", "count": 8}]},
+  {"interval": 0.9, "groups": [
+    {"enemy": "runner", "count": 6},
+    {"enemy": "guard", "count": 4}
+  ]},
+  {"interval": 1.0, "groups": [
+    {"enemy": "tank", "count": 4},
+    {"enemy": "boss", "count": 1}
+  ]}
+]
+```
+
+A complete example map is provided in `examples/Twin_Crossing_Challenge.json`. Import it through the existing map import inbox. A standalone array is provided in `examples/waves.json`. Copy the standalone file to `%LOCALAPPDATA%/SimpleTowerDefense/wave_imports/waves.json` on Windows, then choose Import waves.json inside the wave editor. The folder is created when import is attempted. Export waves creates a content-addressed JSON file in `wave_exports` under the existing save directory. Import expects the exact name waves.json; rename an exported copy when reimporting. Exports include the current modal draft, even before Apply.
+
+Custom sequences are used only for Classic custom maps. Endless ignores the embedded sequence and remains generated; Campaign and built-in Classic runs are unchanged. Custom Classic victory occurs after the configured last wave. Checkpoints use the same schema and content-addressed map identifier, with wave bounds validated from the chosen map. Older map identifiers remain unchanged when no waves field exists. Editing waves intentionally creates a separate map identifier and records. Older game versions cannot restore maps with embedded custom waves; back up your data before downgrading. No new dependency or top-level checkpoint field is introduced.
 
 ## Download and Play (Windows x64)
 
@@ -208,7 +236,7 @@ New Game > Campaign opens the campaign map (level selection with locks, ratings 
 
 ## Game Modes
 
-Classic preserves the original ten-wave, map-specific campaign. Endless generates waves on demand on any battlefield and ends when lives run out (a technical wave-number limit of one billion also applies). Bosses appear every fifth wave. Guards unlock at wave 3, Tanks at wave 4, Healers at wave 6, and Runners at wave 2. Enemy health is multiplied by `1 + 0.12 * (wave - 1)` after difficulty scaling. Base spawn interval decreases from 1.5 seconds by 0.045 seconds per wave to a minimum of 0.35 seconds, before difficulty scaling. Enemy counts are capped at 157 per wave for bounded memory use; health continues to increase. Existing wave bonuses apply to both modes. Endless records count completed waves, not the wave where defeat occurred. Classic records retain their original keys; Endless keys append `:Endless`. All three modes share a single checkpoint slot. No balance guarantee is made.
+Built-in Classic preserves the original ten-wave, map-specific encounters; custom Classic maps may use a custom sequence. Endless generates waves on demand on any battlefield and ends when lives run out (a technical wave-number limit of one billion also applies). Bosses appear every fifth wave. Guards unlock at wave 3, Tanks at wave 4, Healers at wave 6, and Runners at wave 2. Enemy health is multiplied by `1 + 0.12 * (wave - 1)` after difficulty scaling. Base spawn interval decreases from 1.5 seconds by 0.045 seconds per wave to a minimum of 0.35 seconds, before difficulty scaling. Enemy counts are capped at 157 per wave for bounded memory use; health continues to increase. Existing wave bonuses apply to both modes. Endless records count completed waves, not the wave where defeat occurred. Classic records retain their original keys; Endless keys append `:Endless`. All three modes share a single checkpoint slot. No balance guarantee is made.
 
 ## Controls
 
@@ -374,7 +402,7 @@ The First Stand and Crossroads use the original ten waves. Serpentine adds runne
 | `core/persistence.py` | Save, restore and record logic, including optional tower specialization |
 | `ui/menu.py` | Navigation, menu rendering and display controls |
 
-The simulation sequence remains effects → enemies → towers → projectiles → enemy resolution → wave resolution. Results, statistics and checkpoint cleanup remain coordinated by `Game`. Phases 7.1–7.3 preserve gameplay rules. Phase 7.4 introduces optional paid tower specialization profiles and checkpoint fields. Phase 7.5 assigns late-wave enemy abilities after scaling without altering wave counts, base configurations, checkpoint schemas, or resources. Phase 7.6 extends map geometry and the custom editor to independent routes, distributes spawn queues deterministically and compares remaining route distance for targeting. Existing tests remain regression requirements.
+The simulation sequence remains effects → enemies → towers → projectiles → enemy resolution → wave resolution. Results, statistics and checkpoint cleanup remain coordinated by `Game`. Phases 7.1–7.3 preserve gameplay rules. Phase 7.4 introduces optional paid tower specialization profiles and checkpoint fields. Phase 7.5 assigns late-wave enemy abilities after scaling without altering wave counts, base configurations, checkpoint schemas, or resources. Phase 7.6 extends map geometry and the custom editor to independent routes, distributes spawn queues deterministically and compares remaining route distance for targeting. Phase 7.7 adds bounded custom wave validation, modal editing, map-linked persistence and a shared loader for runtime and checkpoint validation. Existing tests remain regression requirements.
 
 ## Project Structure
 
@@ -454,7 +482,9 @@ Simple_TowerDefense/
 │   ├── test_enemy_abilities.py
 │   ├── test_enemy_abilities_integration.py
 │   ├── test_multi_routes.py
-│   └── test_multi_routes_integration.py (plus existing test modules)
+│   ├── test_multi_routes_integration.py
+│   ├── test_custom_waves.py
+│   └── test_custom_waves_integration.py (plus existing test modules)
 ├── tools/
 │   ├── build_release.py
 │   ├── release_launcher.py
@@ -503,7 +533,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Expected total: 229 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Expected total: 257 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -526,7 +556,7 @@ PyInstaller 6.22.3 creates a one-directory application with a windowed launcher,
 
 The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v1.5.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
 
-The preceding workflow and release metadata still describe v1.5.0. For Phases 7.1–7.6, local builds are development-only smoke tests. Do not recreate the v1.5.0 tag or create a v2.0.0 tag until the final release preparation milestone updates all version metadata and validates the complete product.
+The preceding workflow and release metadata still describe v1.5.0. For Phases 7.1–7.7, local builds are development-only smoke tests. Do not recreate the v1.5.0 tag or create a v2.0.0 tag until the final release preparation milestone updates all version metadata and validates the complete product.
 
 The build uses PyInstaller's frozen resource directory for read-only assets and the existing user data directory for saves. No changes to the checkpoint schema are required. See `RELEASE_NOTES.md` and `THIRD_PARTY_NOTICES.md`.
 
@@ -559,7 +589,8 @@ For the v2.0.0 development cycle, use `development/v2.0.0` as an integration bra
 - Phase 7.4 (unreleased): Advanced tower specializations.
 - Phase 7.5 (unreleased): Advanced enemy abilities.
 - Phase 7.6 (unreleased): Multiple enemy paths.
-- Planned Phases 7.7–7.10: Wave editor, performance/balance, migrations and release.
+- Phase 7.7 (unreleased): Custom wave editor.
+- Planned Phases 7.8–7.10: Performance/balance, migrations and release.
 
 ## Known Limitations
 
@@ -571,11 +602,11 @@ For the v2.0.0 development cycle, use `development/v2.0.0` as an integration bra
 
 - Lifetime statistics cover completed runs from v1.5.0 onward, not abandoned runs or historical totals; record-derived achievements can recognize earlier play. All saves and achievements are local.
 
-- Custom maps use a fixed grid and up to four tile-disjoint routes; route junctions, shared endpoints and per-route wave assignment are not supported. No custom waves, terrain types or built-in file picker yet.
+- Custom maps use a fixed grid and up to four tile-disjoint routes; route junctions, shared endpoints and per-route wave assignment are not supported. Custom waves are limited to Classic custom maps; no custom terrain types or built-in file picker yet.
 
 - Campaign rewards and limited initial tower access require manual balance testing. XP is derived from best stage ratings rather than repeatable experience gains.
 
-- Endless wave generation is deterministic and uses the same composition rules across maps; map-specific wave files apply to Classic and Campaign.
+- Endless wave generation is deterministic and uses the same composition rules across maps; map-specific wave files apply to Classic and Campaign; embedded waves apply to custom Classic maps only.
 
 - The original two maps share a wave configuration; the new maps have their own.
 - Saves are single-slot wave-boundary checkpoints, not mid-wave snapshots.
@@ -588,6 +619,14 @@ For the v2.0.0 development cycle, use `development/v2.0.0` as an integration bra
 - Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
+
+### Unreleased — Phase 7.7
+
+- Added a custom Classic wave editor with configurable intervals and ordered enemy groups.
+- Added optional embedded waves to custom map JSON and content identifiers.
+- Added standalone wave import/export and a three-wave, two-route example battlefield.
+- Unified runtime and checkpoint wave selection; retained default Classic, Endless and Campaign behavior.
+- Added twenty-eight regression cases; full local gameplay and frozen build validation remain required.
 
 ### Unreleased — Phase 7.6
 

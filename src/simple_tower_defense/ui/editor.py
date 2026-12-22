@@ -4,11 +4,13 @@ import pygame
 
 from simple_tower_defense import settings
 from simple_tower_defense.core import custom_maps, statistics
+from simple_tower_defense.ui.wave_editor import WaveEditor
 
 
 class Editor:
     def __init__(self, game):
         self.game = game
+        self.wave_editor = WaveEditor(self)
         self.directory = game.store.directory / "custom_maps"
         self.name = "New battlefield"
         self.gold = 250
@@ -60,6 +62,8 @@ class Editor:
         }
         if len(self.routes) > 1:
             data["additional_paths"] = self.routes[1:]
+        if self.wave_editor.saved is not None:
+            data["waves"] = self.wave_editor.saved
         return data
 
     def save(self):
@@ -75,6 +79,7 @@ class Editor:
             return
         self.index = (self.index + 1) % len(maps)
         data = custom_maps.read_map(maps[self.index])
+        self.wave_editor.load(data.get("waves"))
         self.name = data["name"]
         self.routes = [data["path"], *data.get("additional_paths", [])]
         self.active_route = 0
@@ -150,6 +155,9 @@ class Editor:
             self.path.pop()
 
     def handle(self, event):
+        if self.wave_editor.open:
+            self.wave_editor.handle(event)
+            return
         from simple_tower_defense.ui.menu import Screen
 
         if self.naming:
@@ -163,6 +171,13 @@ class Editor:
                     pygame.key.stop_text_input()
                     self.name = self.name.strip() or "New battlefield"
             return
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_w:
+            self.wave_editor.begin()
+            return
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if pygame.Rect(1050, 10, 220, 43).collidepoint(event.pos):
+                self.wave_editor.begin()
+                return
         if event.type == pygame.KEYDOWN:
             actions = {
                 pygame.K_n: self.add_route,
@@ -199,6 +214,9 @@ class Editor:
                             break
 
     def draw(self):
+        if self.wave_editor.open:
+            self.wave_editor.draw()
+            return
         g = self.game
         screen = g.screen
         screen.fill(settings.BACKGROUND_COLOR)
@@ -229,3 +247,7 @@ class Editor:
         g.draw_text(self.message[:110], (12, 45), small=True)
         for rect, label, _ in self.buttons():
             g.draw_button(rect, label)
+        label = "W: Wave editor"
+        if self.wave_editor.saved is not None:
+            label = f"Waves: {len(self.wave_editor.saved)} (W)"
+        g.draw_button(pygame.Rect(1050, 10, 220, 43), label)

@@ -1,0 +1,37 @@
+[
+  {
+    "interval": 1.2,
+    "groups": [
+      {
+        "enemy": "grunt",
+        "count": 8
+      }
+    ]
+  },
+  {
+    "interval": 0.9,
+    "groups": [
+      {
+        "enemy": "runner",
+        "count": 6
+      },
+      {
+        "enemy": "guard",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "interval": 1.0,
+    "groups": [
+      {
+        "enemy": "tank",
+        "count": 4
+      },
+      {
+        "enemy": "boss",
+        "count": 1
+      }
+    ]
+  }
+]
