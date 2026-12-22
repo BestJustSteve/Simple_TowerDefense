@@ -52,6 +52,37 @@ def smoke_v2(game):
         raise RuntimeError("Multi-route spawning smoke test failed.")
 
 
+def smoke_themes(game):
+    """Require every new native terrain PNG and render each themed battlefield."""
+    import pygame
+
+    from simple_tower_defense import settings
+    from simple_tower_defense.core import themes
+
+    for theme in themes.THEMES.values():
+        if theme.id == themes.DEFAULT_ID:
+            continue
+        for kind in ("grass", "path"):
+            for variant in range(4):
+                name = theme.terrain_asset(kind, variant)
+                path = settings.ASSETS_DIRECTORY / "images" / f"{name}.png"
+                if not path.is_file() or pygame.image.load(str(path)).get_size() != (40, 40):
+                    raise RuntimeError(f"Missing or invalid themed artwork: {name}")
+        game.editor.name = f"{theme.label} smoke"
+        game.editor.theme = theme
+        game.editor.routes = [[[0, 3], [25, 3]], [[0, 12], [25, 12]]]
+        game.editor.active_route = 0
+        game.editor.wave_editor.load(None)
+        game.editor.play("Classic")
+        if game.game_map.theme != theme:
+            raise RuntimeError(f"Theme smoke test failed: {theme.id}")
+        game.render()
+        if not game.save_checkpoint() or not game.continue_game():
+            raise RuntimeError(f"Themed checkpoint failed: {theme.id}")
+        if game.game_map.theme != theme:
+            raise RuntimeError(f"Themed checkpoint mismatch: {theme.id}")
+
+
 def smoke_test() -> None:
     """Load all maps and verify packaged graphics and audio."""
     os.environ["SDL_VIDEODRIVER"] = "dummy"
@@ -113,6 +144,7 @@ def smoke_test() -> None:
             game.render()
             game.render()
             smoke_v2(game)
+            smoke_themes(game)
         finally:
             pygame.quit()
 
