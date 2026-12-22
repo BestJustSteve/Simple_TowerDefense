@@ -168,6 +168,7 @@ class BattlefieldRendererMixin:
         self.screen.fill(settings.BACKGROUND_COLOR)
         self.terrain_cache.draw(self.screen, self.game_map, draw_terrain)
         self.screen.set_clip(pygame.Rect(0, 80, settings.MAP_WIDTH, settings.MAP_HEIGHT))
+        self.environment.draw(self.screen, self.placement.towers)
         if self.selected_tower:
             self.selected_tower.draw_range(self.screen)
         for entity in [*self.placement.towers.values(), *self.enemies, *self.projectiles]:

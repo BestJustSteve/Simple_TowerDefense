@@ -58,8 +58,13 @@ def smoke_themes(game):
 
     from simple_tower_defense import settings
     from simple_tower_defense.core import themes
+    from simple_tower_defense.ui.environment import decoration_names
 
     for theme in themes.THEMES.values():
+        for name in decoration_names(theme.id):
+            path = settings.ASSETS_DIRECTORY / "images" / f"{name}.png"
+            if not path.is_file() or pygame.image.load(str(path)).get_size() != (40, 40):
+                raise RuntimeError(f"Missing or invalid decoration artwork: {name}")
         if theme.id == themes.DEFAULT_ID:
             continue
         for kind in ("grass", "path"):
@@ -76,10 +81,12 @@ def smoke_themes(game):
         game.editor.play("Classic")
         if game.game_map.theme != theme:
             raise RuntimeError(f"Theme smoke test failed: {theme.id}")
+        layout = game.environment.decorations
+        game.environment.advance(0.05)
         game.render()
         if not game.save_checkpoint() or not game.continue_game():
             raise RuntimeError(f"Themed checkpoint failed: {theme.id}")
-        if game.game_map.theme != theme:
+        if game.game_map.theme != theme or game.environment.decorations != layout:
             raise RuntimeError(f"Themed checkpoint mismatch: {theme.id}")
 
 
