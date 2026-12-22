@@ -12,6 +12,9 @@ class AbilityProfile:
     regen_delay: float = 0.0
     enrage_threshold: float = 0.0
     enrage_speed: float = 1.0
+    heavy_hit_threshold: int = 0
+    heavy_hit_resistance: float = 0.0
+    evade_every: int = 0
 
 
 NEUTRAL = AbilityProfile()
@@ -20,6 +23,8 @@ UNLOCKS = {
     "tank": (6, AbilityProfile(slow_resistance=0.50)),
     "healer": (7, AbilityProfile(regen_fraction=0.02, regen_delay=2.0)),
     "boss": (10, AbilityProfile(enrage_threshold=0.40, enrage_speed=1.25)),
+    "bulwark": (1, AbilityProfile(heavy_hit_threshold=35, heavy_hit_resistance=0.50)),
+    "specter": (1, AbilityProfile(evade_every=3)),
 }
 
 
@@ -49,11 +54,21 @@ class AbilityState:
         self.max_shield = ceil(max_health * self.profile.shield_fraction)
         self.shield = self.max_shield
         self.regen_wait = 0.0
+        self.hit_cycle = 0
 
     def absorb(self, damage):
-        """Consume post-armor damage on the shield before returning HP damage."""
+        """Resolve post-armor evasion, heavy-hit resistance and shields before HP damage."""
         if damage <= 0:
             return 0
+        if self.profile.evade_every:
+            self.hit_cycle = (self.hit_cycle + 1) % self.profile.evade_every
+            if self.hit_cycle == 0:
+                return 0
+        threshold = self.profile.heavy_hit_threshold
+        if threshold and damage > threshold:
+            damage = threshold + ceil(
+                (damage - threshold) * (1 - self.profile.heavy_hit_resistance)
+            )
         if self.profile.regen_fraction:
             self.regen_wait = self.profile.regen_delay
         absorbed = min(self.shield, damage)

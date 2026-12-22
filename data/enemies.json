@@ -66,5 +66,27 @@
             154,
             165
         ]
+    },
+    "bulwark": {
+        "health": 280,
+        "speed": 82,
+        "reward": 30,
+        "armor": 0.15,
+        "color": [
+            194,
+            151,
+            75
+        ]
+    },
+    "specter": {
+        "health": 90,
+        "speed": 145,
+        "reward": 16,
+        "armor": 0,
+        "color": [
+            126,
+            197,
+            229
+        ]
     }
 }

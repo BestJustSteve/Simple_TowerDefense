@@ -133,14 +133,26 @@ def smoke_test() -> None:
             if not game.continue_game():
                 raise RuntimeError("Checkpoint restore failed.")
             game.reset_level(settings.DEFAULT_MAP, "Normal", "Endless")
-            game.wave = 11
+            game.wave = 14
             if not game.save_checkpoint() or not game.continue_game():
                 raise RuntimeError("Endless checkpoint failed.")
-            if game.game_mode != "Endless" or game.wave != 11:
+            if game.game_mode != "Endless" or game.wave != 14:
                 raise RuntimeError("Endless checkpoint mismatch.")
             game.start_wave()
             if not game.spawner.is_active:
                 raise RuntimeError("Endless wave failed to start.")
+            advanced = {enemy.kind: enemy for enemy in game.spawner.update(10000)}
+            for kind in ("bulwark", "specter"):
+                if kind not in advanced:
+                    raise RuntimeError(f"Missing advanced Endless enemy: {kind}")
+                path = settings.ASSETS_DIRECTORY / "images" / f"enemy_{kind}.png"
+                if pygame.image.load(str(path)).get_size() != (32, 32):
+                    raise RuntimeError(f"Invalid advanced enemy sprite: {kind}")
+                advanced[kind].draw(game.screen)
+            if not advanced["bulwark"].abilities.profile.heavy_hit_threshold:
+                raise RuntimeError("Missing Bulwark ability.")
+            if advanced["specter"].abilities.profile.evade_every != 3:
+                raise RuntimeError("Missing Specter ability.")
             game.reset_level(settings.DEFAULT_MAP, "Normal", "Campaign")
             if game.tower_available("mortar") or not game.tower_available("arrow"):
                 raise RuntimeError("Campaign tower locks failed.")
