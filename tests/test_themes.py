@@ -144,7 +144,8 @@ def test_theme_shoulder_cache_isolation():
     assert sprites.route_border(40, edges, color) is desert
 
 
-def test_terrain_cache_invalidates_on_theme_change(tmp_path):
+def test_terrain_cache_invalidates_on_theme_change(tmp_path, monkeypatch):
+    monkeypatch.setattr(sprites, "sprite", lambda *_: None)
     board = board_for(tmp_path, "desert")
     screen = pygame.Surface((settings.SCREEN_WIDTH, settings.SCREEN_HEIGHT))
     cache = TerrainCache()
