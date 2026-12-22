@@ -44,8 +44,9 @@ def draw_terrain(screen: pygame.Surface, game_map) -> None:
     theme = getattr(game_map, "theme", themes.DEFAULT)
     size = game_map.tile_size
     path = set(game_map.path_tiles)
-    spawns = getattr(game_map, "spawn_tiles", {tuple(game_map.path[0])})
-    exits = getattr(game_map, "exit_tiles", {tuple(game_map.path[-1])})
+    primary = game_map.path
+    spawns = getattr(game_map, "spawn_tiles", {tuple(primary[0])} if primary else set())
+    exits = getattr(game_map, "exit_tiles", {tuple(primary[-1])} if primary else set())
     tile_routes = getattr(game_map, "tile_routes", {})
     for y in range(game_map.rows):
         for x in range(game_map.columns):

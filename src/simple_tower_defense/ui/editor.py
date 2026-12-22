@@ -4,6 +4,7 @@ import pygame
 
 from simple_tower_defense import settings
 from simple_tower_defense.core import custom_maps, statistics, themes
+from simple_tower_defense.ui.editor_preview import EditorPreview, waypoint_error
 from simple_tower_defense.ui.wave_editor import WaveEditor
 
 
@@ -14,6 +15,8 @@ class Editor:
         self.directory = game.store.directory / "custom_maps"
         self.name = "New battlefield"
         self.theme = themes.DEFAULT
+        self.artwork = True
+        self.preview = EditorPreview()
         self.gold = 250
         self.lives = 20
         self.routes = [[]]
@@ -39,9 +42,32 @@ class Editor:
         self.active_route = len(self.routes) - 1
         self.message = "New route. Start on the left edge."
 
+    def select_route(self, index):
+        self.active_route = index
+        self.message = "Editing route " + str(index + 1)
+
     def next_route(self):
-        self.active_route = (self.active_route + 1) % len(self.routes)
-        self.message = "Editing route " + str(self.active_route + 1)
+        self.select_route((self.active_route + 1) % len(self.routes))
+
+    def cycle_theme(self):
+        identifiers = tuple(themes.THEMES)
+        self.theme = themes.resolve(
+            identifiers[(identifiers.index(self.theme.id) + 1) % len(identifiers)]
+        )
+        self.message = f"Theme: {self.theme.label}. Save to create a themed revision."
+
+    def toggle_artwork(self):
+        self.artwork = not self.artwork
+        self.message = "Artwork preview." if self.artwork else "Grid view."
+
+    def route_buttons(self):
+        return [
+            (pygame.Rect(620 + i * 43, 8, 39, 29), str(i + 1), lambda i=i: self.select_route(i))
+            for i in range(len(self.routes))
+        ]
+
+    def route_ready(self):
+        return all(len(path) >= 2 and path[-1][0] == 25 for path in self.routes)
 
     def remove_route(self):
         if len(self.routes) == 1:
@@ -125,10 +151,12 @@ class Editor:
 
         actions = [
             ("Rename", self.begin_name),
+            (f"Theme: {self.theme.label}", self.cycle_theme),
+            (f"View: {'Artwork' if self.artwork else 'Grid'} (V)", self.toggle_artwork),
             (f"Gold: {self.gold}", self.cycle_gold),
             (f"Lives: {self.lives}", self.cycle_lives),
             ("Undo waypoint", self.undo),
-            ("Clear route", self.path.clear),
+            ("Clear route", self.clear_route),
             ("Save map", self.save),
             ("Next saved map", self.load),
             ("Import JSON files", self.import_maps),
@@ -138,7 +166,7 @@ class Editor:
             ("Main menu", lambda: self.game.menu.go(Screen.MAIN)),
         ]
         return [
-            (pygame.Rect(1050, 85 + i * 51, 220, 43), label, action)
+            (pygame.Rect(1050, 85 + i * 45, 220, 40), label, action)
             for i, (label, action) in enumerate(actions)
         ]
 
@@ -157,6 +185,11 @@ class Editor:
     def undo(self):
         if self.path:
             self.path.pop()
+            self.message = "Last waypoint removed."
+
+    def clear_route(self):
+        self.path.clear()
+        self.message = "Route cleared. Start on the left edge."
 
     def handle(self, event):
         if self.wave_editor.open:
@@ -187,6 +220,8 @@ class Editor:
                 pygame.K_n: self.add_route,
                 pygame.K_TAB: self.next_route,
                 pygame.K_DELETE: self.remove_route,
+                pygame.K_t: self.cycle_theme,
+                pygame.K_v: self.toggle_artwork,
             }
             if event.key in actions:
                 actions[event.key]()
@@ -197,17 +232,29 @@ class Editor:
             if event.button == 3:
                 self.undo()
             elif event.button == 1:
+                for rect, _, action in self.route_buttons():
+                    if rect.collidepoint(event.pos):
+                        action()
+                        return
+                if pygame.Rect(795, 8, 100, 29).collidepoint(event.pos):
+                    self.add_route()
+                    return
+                if pygame.Rect(900, 8, 126, 29).collidepoint(event.pos):
+                    self.remove_route()
+                    return
                 x, y = event.pos
                 if 0 <= x < 1040 and 80 <= y < 720:
                     point = [x // 40, (y - 80) // 40]
-                    if self.path and (
-                        (point[0] == self.path[-1][0]) == (point[1] == self.path[-1][1])
-                    ):
-                        self.message = "Choose a different tile in the same row or column."
-                    elif not self.path and point[0] != 0:
-                        self.message = "First waypoint must be on the left edge."
+                    error = waypoint_error(self.routes, self.active_route, point)
+                    if error:
+                        self.message = error
                     else:
                         self.path.append(point)
+                        self.message = (
+                            "Route reaches the exit. Save or edit another route."
+                            if point[0] == 25
+                            else "Choose the next waypoint in the same row or column."
+                        )
                 else:
                     for rect, _, action in self.buttons():
                         if rect.collidepoint(event.pos):
@@ -224,31 +271,48 @@ class Editor:
         g = self.game
         screen = g.screen
         screen.fill(settings.BACKGROUND_COLOR)
-        pygame.draw.rect(screen, self.theme.ground, (0, 80, 1040, 640))
-        for i, route in enumerate(self.routes):
-            if i == self.active_route:
-                continue
-            other = [(x * 40 + 20, y * 40 + 100) for x, y in route]
-            if len(other) > 1:
-                pygame.draw.lines(screen, (100, 117, 128), False, other, 36)
-            for point in other:
-                pygame.draw.circle(screen, (155, 175, 183), point, 6)
-        centers = [(x * 40 + 20, y * 40 + 100) for x, y in self.path]
-        if len(centers) > 1:
-            pygame.draw.lines(screen, self.theme.road, False, centers, 36)
-        for x in range(0, 1041, 40):
-            pygame.draw.line(screen, self.theme.grid, (x, 80), (x, 720))
-        for y in range(80, 721, 40):
-            pygame.draw.line(screen, self.theme.grid, (0, y), (1040, y))
-        for i, center in enumerate(centers):
-            color = settings.SPAWN_COLOR if i == 0 else settings.GOLD_COLOR
-            if i == len(centers) - 1 and self.path[i][0] == 25:
-                color = settings.EXIT_COLOR
-            pygame.draw.circle(screen, color, center, 9)
+        self.preview.draw(screen, self.theme, self.routes, self.artwork)
+        # Keep all editing guides above scenery, never in the cached terrain.
+        previous_clip = screen.get_clip()
+        screen.set_clip(previous_clip.clip(pygame.Rect(0, 80, 1040, 640)))
+        try:
+            for i, route in enumerate(self.routes):
+                centers = [(x * 40 + 20, y * 40 + 100) for x, y in route]
+                active = i == self.active_route
+                ink = (255, 220, 115) if active else (155, 180, 195)
+                if len(centers) > 1:
+                    pygame.draw.lines(screen, ink, False, centers, 2)
+                for j, center in enumerate(centers):
+                    color = ink
+                    if j == 0:
+                        color = settings.SPAWN_COLOR
+                    elif j == len(centers) - 1 and route[j][0] == 25:
+                        color = settings.EXIT_COLOR
+                    pygame.draw.circle(screen, (24, 28, 34), center, 10 if active else 7)
+                    pygame.draw.circle(screen, color, center, 7 if active else 5)
+            x, y = g.display.mouse_position()
+            if 0 <= x < 1040 and 80 <= y < 720 and not self.naming:
+                tile = (x // 40, (y - 80) // 40)
+                error = waypoint_error(self.routes, self.active_route, tile)
+                color = (
+                    settings.INVALID_PLACEMENT_COLOR if error else settings.VALID_PLACEMENT_COLOR
+                )
+                pygame.draw.rect(screen, color, (tile[0] * 40, 80 + tile[1] * 40, 40, 40), 2)
+        finally:
+            screen.set_clip(previous_clip)
         title = f"Map editor: {self.name}" + ("_" if self.naming else "")
-        route = f"Route {self.active_route + 1}/{len(self.routes)}"
-        g.draw_text(f"{title} | {route} | N add / Tab switch / Del remove", (12, 10))
+        screen.set_clip(pygame.Rect(0, 0, 610, 40))
+        g.draw_text(title, (12, 10))
+        screen.set_clip(previous_clip)
+        for i, (rect, label, _) in enumerate(self.route_buttons()):
+            g.draw_button(rect, label, selected=i == self.active_route)
+        g.draw_button(pygame.Rect(795, 8, 100, 29), "Add (N)", enabled=len(self.routes) < 4)
+        g.draw_button(pygame.Rect(900, 8, 126, 29), "Remove (Del)")
+        screen.set_clip(pygame.Rect(0, 39, 780, 39))
         g.draw_text(self.message[:110], (12, 45), small=True)
+        screen.set_clip(previous_clip)
+        status = "Routes ready" if self.route_ready() else "Routes incomplete"
+        g.draw_text(f"{status} | Tab switch", (790, 45), small=True)
         for rect, label, _ in self.buttons():
             g.draw_button(rect, label)
         label = "W: Wave editor"
