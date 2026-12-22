@@ -7,7 +7,7 @@ from pathlib import Path
 
 from simple_tower_defense.core.wave_config import Wave, load_waves
 
-ENEMY_TYPES = ("grunt", "runner", "tank", "healer", "boss", "guard")
+ENEMY_TYPES = ("grunt", "runner", "tank", "healer", "boss", "guard", "bulwark", "specter")
 MAX_WAVES = 30
 MAX_GROUPS = 12
 MAX_ENEMIES = 250

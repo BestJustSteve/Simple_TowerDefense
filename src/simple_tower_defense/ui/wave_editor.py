@@ -206,6 +206,12 @@ class WaveEditor:
                 label = f"{i + 1}. {group['enemy'].title()} x {group['count']}"
                 g.draw_text(label, (rect.x + 10, rect.y + 4), small=True)
             g.draw_text(f"Group {self.group_index + 1}: {self.group['enemy'].title()}", (540, 218))
+            hint = {
+                "bulwark": "Heavy-hit resistance: halves damage above 35 after armor.",
+                "specter": "Evades every third hit; slowing still applies.",
+            }.get(self.group["enemy"])
+            if hint:
+                g.draw_text(hint, (40, 632), small=True)
             g.draw_text(
                 "Preview is before difficulty scaling; not a balance rating.", (40, 605), small=True
             )

@@ -19,7 +19,19 @@ def generate_wave(number: int, interval_scale: float = 1.0) -> Wave:
     ):
         if number >= unlock:
             groups.append((kind, min(cap, number - unlock + 1)))
-    enemies = tuple(kind for kind, count in groups for _ in range(count))
+    # Replace part of the existing population rather than increasing the wave cap.
+    substitutions = {"guard": ("bulwark", 11, 10), "runner": ("specter", 14, 12)}
+    queue = []
+    for kind, count in groups:
+        if kind in substitutions:
+            advanced, unlock, limit = substitutions[kind]
+            replacements = min(count, limit, max(0, number - unlock + 1))
+            # Keep the original group order and replace its last members.
+            queue.extend([kind] * (count - replacements))
+            queue.extend([advanced] * replacements)
+        else:
+            queue.extend([kind] * count)
+    enemies = tuple(queue)
     if number % 5 == 0:
         enemies += ("boss",) * min(5, number // 5)
     return Wave(max(0.35, 1.5 - 0.045 * (number - 1)) * interval_scale, enemies)

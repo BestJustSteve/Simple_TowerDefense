@@ -1,0 +1,5 @@
+[
+    {"interval": 0.8, "groups": [{"enemy": "grunt", "count": 6}, {"enemy": "bulwark", "count": 3}]},
+    {"interval": 0.6, "groups": [{"enemy": "runner", "count": 5}, {"enemy": "specter", "count": 5}]},
+    {"interval": 0.7, "groups": [{"enemy": "bulwark", "count": 4}, {"enemy": "specter", "count": 6}]}
+]

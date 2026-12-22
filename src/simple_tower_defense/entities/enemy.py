@@ -47,7 +47,7 @@ class Enemy:
         return self.health > 0
 
     def take_damage(self, damage):
-        if damage > 0:
+        if damage > 0 and self.is_alive and not self.reached_exit:
             reduced = max(1, math.floor(damage * (1 - self.armor)))
             self.health = max(0, self.health - self.abilities.absorb(reduced))
 
@@ -128,5 +128,14 @@ class Enemy:
         if state.profile.regen_fraction:
             color = (112, 225, 135) if state.regen_wait == 0 else (92, 135, 98)
             pygame.draw.circle(screen, color, (x + 17, y - 19), 3)
+        if state.profile.heavy_hit_threshold:
+            # Bracket marks identify the heavy-hit resistance, even without artwork.
+            pygame.draw.line(screen, (238, 194, 98), (x - 18, y - 8), (x - 18, y + 8), 2)
+            pygame.draw.line(screen, (238, 194, 98), (x + 18, y - 8), (x + 18, y + 8), 2)
+        if state.profile.evade_every:
+            # Three pips: two bright pips mean the next hit will be evaded.
+            for i in range(state.profile.evade_every):
+                color = (172, 236, 252) if i < state.hit_cycle else (88, 129, 160)
+                pygame.draw.circle(screen, color, (x - 7 + i * 7, y + 17), 2)
         if state.is_enraged(self.health, self.max_health):
             pygame.draw.circle(screen, (249, 132, 67), (x, y), 18, 2)
