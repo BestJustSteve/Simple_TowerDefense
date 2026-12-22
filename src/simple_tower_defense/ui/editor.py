@@ -3,7 +3,7 @@
 import pygame
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import custom_maps, statistics
+from simple_tower_defense.core import custom_maps, statistics, themes
 from simple_tower_defense.ui.wave_editor import WaveEditor
 
 
@@ -13,6 +13,7 @@ class Editor:
         self.wave_editor = WaveEditor(self)
         self.directory = game.store.directory / "custom_maps"
         self.name = "New battlefield"
+        self.theme = themes.DEFAULT
         self.gold = 250
         self.lives = 20
         self.routes = [[]]
@@ -60,6 +61,8 @@ class Editor:
             "starting_lives": self.lives,
             "path": self.routes[0],
         }
+        if self.theme.id != themes.DEFAULT_ID:
+            data["theme"] = self.theme.id
         if len(self.routes) > 1:
             data["additional_paths"] = self.routes[1:]
         if self.wave_editor.saved is not None:
@@ -81,10 +84,11 @@ class Editor:
         data = custom_maps.read_map(maps[self.index])
         self.wave_editor.load(data.get("waves"))
         self.name = data["name"]
+        self.theme = themes.for_map(data)
         self.routes = [data["path"], *data.get("additional_paths", [])]
         self.active_route = 0
         self.gold, self.lives = data["starting_gold"], data["starting_lives"]
-        self.message = f"Loaded {self.index + 1}/{len(maps)}: {self.name}"
+        self.message = f"Loaded {self.index + 1}/{len(maps)}: {self.name} ({self.theme.label})"
 
     def import_maps(self):
         inbox = self.directory.parent / "map_imports"
@@ -220,7 +224,7 @@ class Editor:
         g = self.game
         screen = g.screen
         screen.fill(settings.BACKGROUND_COLOR)
-        pygame.draw.rect(screen, settings.MAP_COLOR, (0, 80, 1040, 640))
+        pygame.draw.rect(screen, self.theme.ground, (0, 80, 1040, 640))
         for i, route in enumerate(self.routes):
             if i == self.active_route:
                 continue
@@ -231,11 +235,11 @@ class Editor:
                 pygame.draw.circle(screen, (155, 175, 183), point, 6)
         centers = [(x * 40 + 20, y * 40 + 100) for x, y in self.path]
         if len(centers) > 1:
-            pygame.draw.lines(screen, settings.PATH_COLOR, False, centers, 36)
+            pygame.draw.lines(screen, self.theme.road, False, centers, 36)
         for x in range(0, 1041, 40):
-            pygame.draw.line(screen, settings.GRID_COLOR, (x, 80), (x, 720))
+            pygame.draw.line(screen, self.theme.grid, (x, 80), (x, 720))
         for y in range(80, 721, 40):
-            pygame.draw.line(screen, settings.GRID_COLOR, (0, y), (1040, y))
+            pygame.draw.line(screen, self.theme.grid, (0, y), (1040, y))
         for i, center in enumerate(centers):
             color = settings.SPAWN_COLOR if i == 0 else settings.GOLD_COLOR
             if i == len(centers) - 1 and self.path[i][0] == 25:

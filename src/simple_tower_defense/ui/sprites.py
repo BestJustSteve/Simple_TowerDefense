@@ -6,6 +6,7 @@ from math import sin
 import pygame
 
 from simple_tower_defense import settings
+from simple_tower_defense.core import themes
 
 
 @lru_cache(maxsize=128)
@@ -19,7 +20,9 @@ def sprite(name: str, size: int) -> pygame.Surface | None:
 
 
 @lru_cache(maxsize=64)
-def route_border(size: int, edges: tuple[bool, bool, bool, bool]) -> pygame.Surface:
+def route_border(
+    size: int, edges: tuple[bool, bool, bool, bool], color: themes.RGBA = themes.DEFAULT.shoulder
+) -> pygame.Surface:
     """Shade exposed road edges (north, east, south, west), not connected tiles."""
     overlay = pygame.Surface((size, size), pygame.SRCALPHA)
     width = max(1, size // 12)
@@ -31,13 +34,14 @@ def route_border(size: int, edges: tuple[bool, bool, bool, bool]) -> pygame.Surf
     )
     for exposed, strip in zip(edges, strips, strict=True):
         if exposed:
-            pygame.draw.rect(overlay, (46, 39, 32, 140), strip)
+            pygame.draw.rect(overlay, color, strip)
     return overlay
 
 
 def draw_terrain(screen: pygame.Surface, game_map) -> None:
     """Retain original fallback terrain, then draw textures and route shoulders."""
     game_map.draw(screen)
+    theme = getattr(game_map, "theme", themes.DEFAULT)
     size = game_map.tile_size
     path = set(game_map.path_tiles)
     spawns = getattr(game_map, "spawn_tiles", {tuple(game_map.path[0])})
@@ -48,7 +52,7 @@ def draw_terrain(screen: pygame.Surface, game_map) -> None:
             position = (x, y)
             is_road = position in path
             kind = "path" if is_road else "grass"
-            name = f"{kind}_{(x * 17 + y * 31 + x * y) % 4}"
+            name = theme.terrain_asset(kind, (x * 17 + y * 31 + x * y) % 4)
             if position in spawns:
                 name = "spawn"
             elif position in exits:
@@ -58,7 +62,7 @@ def draw_terrain(screen: pygame.Surface, game_map) -> None:
             if image is not None:
                 screen.blit(image, dest)
             elif is_road and len(getattr(game_map, "routes", [])) > 1:
-                color = settings.PATH_COLOR
+                color = theme.road
                 if position in spawns:
                     color = settings.SPAWN_COLOR
                 elif position in exits:
@@ -72,7 +76,7 @@ def draw_terrain(screen: pygame.Surface, game_map) -> None:
                     (x, y + 1) not in road,
                     (x - 1, y) not in road and position not in spawns,
                 )
-                screen.blit(route_border(size, edges), dest)
+                screen.blit(route_border(size, edges, theme.shoulder), dest)
 
 
 @lru_cache(maxsize=8)

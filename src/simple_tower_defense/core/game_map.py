@@ -6,7 +6,7 @@ from pathlib import Path
 import pygame
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import routes
+from simple_tower_defense.core import routes, themes
 
 
 class GameMap:
@@ -17,6 +17,7 @@ class GameMap:
             data = json.load(file)
 
         self.name: str = data["name"]
+        self.theme = themes.for_map(data)
         self.columns: int = data["columns"]
         self.rows: int = data["rows"]
         self.tile_size: int = data["tile_size"]
@@ -130,22 +131,22 @@ class GameMap:
                     self.tile_size,
                 )
 
-                color = settings.MAP_COLOR
+                color = self.theme.ground
 
                 if position in self.path_tiles:
-                    color = settings.PATH_COLOR
+                    color = self.theme.road
 
-                if position == self.path[0]:
+                if position in self.spawn_tiles:
                     color = settings.SPAWN_COLOR
 
-                elif position == self.path[-1]:
+                elif position in self.exit_tiles:
                     color = settings.EXIT_COLOR
 
                 pygame.draw.rect(screen, color, rect)
 
                 pygame.draw.rect(
                     screen,
-                    settings.GRID_COLOR,
+                    self.theme.grid,
                     rect,
                     1,
                 )
