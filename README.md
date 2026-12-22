@@ -10,10 +10,12 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 ## Development Status
 
 - Version: 1.5.0
-- Milestone: Phase 7.8 — Performance Optimization and Balance Review (v2.0.0 development)
+- Milestone: Phase 7.9 — Save Migrations and Compatibility (v2.0.0 development)
 - Status: Unreleased development work based on v1.5.0. The package and Windows build metadata remain at 1.5.0 until the final v2.0.0 release milestone. Do not tag or publish intermediate development builds.
 
 ## Features
+
+- Schema-2 player-document storage, lazy backward-compatible migration, checksum validation, protected legacy originals, rolling backups and explicit recovery tooling.
 
 - Adaptive ordered spatial queries, cached static battlefield terrain, single-target projectile fast path, optional frame diagnostics, repeatable benchmarks and read-only balance reporting.
 
@@ -73,7 +75,7 @@ From **Settings**, click **Display** to toggle between Windowed and Fullscreen, 
 
 Mouse events and hover positions are converted from physical window coordinates to logical game coordinates. Existing handlers receive the same coordinate system they used before Phase 7.3. The renderer presents the battlefield, editor and statistics dashboard through the same display controller.
 
-The existing schema-1 preferences file adds an optional `display` object containing `window_size` and `fullscreen`. Older or invalid display preferences fall back to defaults. Windowed dimensions are saved on normal exit or when settings are saved. If a requested display mode is rejected by SDL, the controller attempts to restore the previous mode and indicates the failure in Settings. The headless dummy display driver intentionally ignores saved fullscreen preferences for smoke tests. No checkpoint schema change or new dependency is required.
+Phase 7.3 added an optional `display` object containing `window_size` and `fullscreen`. Older or invalid display preferences fall back to defaults. Windowed dimensions are saved on normal exit or when settings are saved. If a requested display mode is rejected by SDL, the controller attempts to restore the previous mode and indicates the failure in Settings. The headless dummy display driver intentionally ignores saved fullscreen preferences for smoke tests. No checkpoint schema change or new dependency is required.
 
 Small windows scale text down, and some desktop configurations may cap the available window sizes. Native multi-monitor placement, independent HUD reflow and high-resolution sprites are outside this milestone. Test fullscreen and window resizing on real Windows hardware before merging.
 
@@ -83,7 +85,7 @@ Select **Statistics / Achievements** from the main menu. Use Previous/Next, Left
 
 Statistics are recorded during play and included in successful wave-boundary checkpoints. Lifetime totals are committed only when a run ends in victory or defeat. Leaving or restarting an unfinished run does not add it to lifetime totals; continuing restores the saved counters. Damage measures actual enemy health removed by projectiles after armor and overkill, including splash and chain hits. Shots count fired projectiles, not hits. Gold earned includes kill rewards, wave bonuses and tower sale refunds; gold spent includes successful purchases and upgrades. Starting gold is not earned gold. Totals count all game modes, including custom maps. There is no global leaderboard or anti-cheat system.
 
-The new `statistics.json` file uses the existing atomic storage mechanism and schema version 1. Completed v1.5.0 run IDs are retained to prevent aggregating the same run twice; the ID ledger grows with completed runs. This file is separate from the existing records file: if statistics saving fails, the previous checkpoint is retained and a message is shown. If statistics.json is unreadable, it is not automatically overwritten; back it up and repair it or deliberately reset it. Back up the entire local save directory when upgrading. Existing checkpoints without statistics fields restore normally with fresh counters. Historical cumulative counts cannot be reconstructed from best scores, so they are not backfilled. Existing built-in Endless and Campaign records and saved custom maps can unlock relevant achievements when the dashboard is opened. Once an achievement is saved it remains unlocked even if a qualifying custom map is removed.
+The `statistics.json` file originally used schema version 1; Phase 7.9 migrates it to schema 2 using the shared atomic storage mechanism. Completed v1.5.0 run IDs are retained to prevent aggregating the same run twice; the ID ledger grows with completed runs. This file is separate from the existing records file: if statistics saving fails, the previous checkpoint is retained and a message is shown. If statistics.json is unreadable, it is not automatically overwritten; back it up and repair it or deliberately reset it. Back up the entire local save directory when upgrading. Existing checkpoints without statistics fields restore normally with fresh counters. Historical cumulative counts cannot be reconstructed from best scores, so they are not backfilled. Existing built-in Endless and Campaign records and saved custom maps can unlock relevant achievements when the dashboard is opened. Once an achievement is saved it remains unlocked even if a qualifying custom map is removed.
 
 | Achievement | Requirement |
 |---|---|
@@ -270,7 +272,7 @@ New Game opens mode selection, followed by the level selection menu. Choosing a 
 
 Records track best completed wave count, kills and remaining gold on victory; these are independent bests, not a single combined score. Preferences store FPS visibility, master/music/effects volume, mute and optional display mode/window size. Preferences save when changed in the settings menu and at normal exit.
 
-On Windows, files live in `%LOCALAPPDATA%\SimpleTowerDefense`; on Linux, `$XDG_DATA_HOME/SimpleTowerDefense` or `~/.local/share/SimpleTowerDefense`. Set `SIMPLE_TOWER_DEFENSE_SAVE_DIR` to override the location. Files are `checkpoint.json`, `preferences.json`, `records.json` and `statistics.json`. They use schema version 1 and atomic file replacement. Invalid checkpoints are rejected without replacing the live battlefield. Saves are not stored in Git. There is no cloud synchronization or mid-wave serialization.
+On Windows, files live in `%LOCALAPPDATA%\SimpleTowerDefense`; on Linux, `$XDG_DATA_HOME/SimpleTowerDefense` or `~/.local/share/SimpleTowerDefense`. Set `SIMPLE_TOWER_DEFENSE_SAVE_DIR` to override the location. Files are `checkpoint.json`, `preferences.json`, `records.json` and `statistics.json`. Phase 7.9 reads schema-1 saves and writes schema-2 checksummed envelopes using atomic file replacement. Invalid checkpoints are rejected without replacing the live battlefield. Saves are not stored in Git. There is no cloud synchronization or mid-wave serialization.
 
 ## Default Configuration
 
@@ -369,7 +371,7 @@ Bonuses are awarded once per successfully completed wave, including the final wa
 Select a built tower and press T to cycle First, Last, Closest, Strongest and Weakest. First targets the eligible enemy with the shortest remaining route distance; Last targets the longest.
 Strongest and Weakest refer to current health. All modes exclude dead, escaped and out-of-range enemies.
 
-The First Stand and Crossroads use the original ten waves. Serpentine adds runners starting at wave 3; Citadel adds tanks starting at wave 3. Switchback adds Guards from wave 3 (one in wave 3, increasing to eight in wave 10). All retain the final boss. All maps are available immediately in Classic and Endless. Campaign unlocks them sequentially. Records are separated by map and difficulty; older records are treated as Normal. Older checkpoints default to Normal difficulty and First targeting. Settings and checkpoint format remain schema 1.
+The First Stand and Crossroads use the original ten waves. Serpentine adds runners starting at wave 3; Citadel adds tanks starting at wave 3. Switchback adds Guards from wave 3 (one in wave 3, increasing to eight in wave 10). All retain the final boss. All maps are available immediately in Classic and Endless. Campaign unlocks them sequentially. Records are separated by map and difficulty; older records are treated as Normal. Older checkpoints default to Normal difficulty and First targeting. Settings and checkpoint gameplay fields remain compatible with schema-1 data; Phase 7.9 writes schema-2 envelopes.
 
 ## Wave Definitions (Original Maps)
 
@@ -404,7 +406,7 @@ The First Stand and Crossroads use the original ten waves. Serpentine adds runne
 | `core/persistence.py` | Save, restore and record logic, including optional tower specialization |
 | `ui/menu.py` | Navigation, menu rendering and display controls |
 
-The simulation sequence remains effects → enemies → towers → projectiles → enemy resolution → wave resolution. Results, statistics and checkpoint cleanup remain coordinated by `Game`. Phases 7.1–7.3 preserve gameplay rules. Phase 7.4 introduces optional paid tower specialization profiles and checkpoint fields. Phase 7.5 assigns late-wave enemy abilities after scaling without altering wave counts, base configurations, checkpoint schemas, or resources. Phase 7.6 extends map geometry and the custom editor to independent routes, distributes spawn queues deterministically and compares remaining route distance for targeting. Phase 7.7 adds bounded custom wave validation, modal editing, map-linked persistence and a shared loader for runtime and checkpoint validation. Phase 7.8 improves candidate selection, direct-hit processing and static rendering, adds bounded diagnostics, and audits balance without changing numeric tuning. Existing tests remain regression requirements.
+The simulation sequence remains effects → enemies → towers → projectiles → enemy resolution → wave resolution. Results, statistics and checkpoint cleanup remain coordinated by `Game`. Phases 7.1–7.3 preserve gameplay rules. Phase 7.4 introduces optional paid tower specialization profiles and checkpoint fields. Phase 7.5 assigns late-wave enemy abilities after scaling without altering wave counts, base configurations, checkpoint schemas, or resources. Phase 7.6 extends map geometry and the custom editor to independent routes, distributes spawn queues deterministically and compares remaining route distance for targeting. Phase 7.7 adds bounded custom wave validation, modal editing, map-linked persistence and a shared loader for runtime and checkpoint validation. Phase 7.8 improves candidate selection, direct-hit processing and static rendering, adds bounded diagnostics, and audits balance without changing numeric tuning. Phase 7.9 adds schema-2 document encoding, protected lazy migration, atomic backups, explicit recovery and storage validation without changing gameplay values or map identifiers. Existing tests remain regression requirements.
 
 ## Performance Optimization and Balance Review (Phase 7.8)
 
@@ -425,6 +427,27 @@ python tools/balance_report.py --waves 1 10 25 50 100
 The deterministic benchmark compares full scanning with the adaptive index, asserts matching target results and reports candidate counts and mean/p95 timings including index construction. It is a synthetic targeting workload and has no machine-dependent pass/fail timing threshold. The balance report reads actual tower configurations and calculates nominal single-target DPS, DPS per 100 invested gold, range and cooldown for base, upgraded and specialized builds. It also summarizes Normal Endless health, initial shield HP, spawn interval and enemy counts. These metrics omit important gameplay factors such as armor, range coverage, healing, splash, chain and slow effects. No numerical balance values are changed without playtest evidence.
 
 Import `examples/Four_Lane_Stress_Test.json` through the existing map import inbox to test four independent routes and three 250-enemy custom Classic waves with rapid spawning. Test original maps, later Endless waves, tower specializations, custom maps, 1x/3x speed and real fullscreen performance. See [Performance baseline and playtest matrix](docs/PERFORMANCE_BASELINE.md) for the measured synthetic baseline and comparison methodology. Local Pygame gameplay and packaged testing remain necessary; no real-world FPS gain is promised.
+
+## Save Migrations and Compatibility (Phase 7.9)
+
+The four player documents (checkpoint, preferences, records and statistics) support legacy flat schema-1 JSON and new schema-2 envelopes. A new envelope stores the schema number, document kind, original gameplay payload and a SHA-256 checksum of canonical JSON. The public Store API still returns flat dictionaries. Reads do not modify legacy data. The first successful write or an explicit migration creates a byte-for-byte legacy original before replacing the live file with schema 2. Unknown legacy payload fields are preserved by migration; existing game-specific defaults and validators still govern actual gameplay restoration. No historical counters are invented.
+
+Malformed documents, duplicate JSON keys, nonfinite numbers, invalid schemas, incorrect kinds and checksum mismatches are rejected. Documents above 64 MiB require manual handling. Unsupported and unreadable live files are protected from normal writes and clears, preventing default state from silently overwriting them. Checksums detect accidental corruption, not authenticity. Legacy files have no embedded integrity hash, and storage validation does not guarantee semantic checkpoint validity.
+
+Backups in the save directory include exact content-derived schema-1 originals, one rolling previous valid file per document, and content-derived archives of live data displaced during explicit recovery. Backup creation must succeed before live replacement. File replacement is atomic per document; multi-file migrations are not transactions. Exit all game instances before managing saves.
+
+```powershell
+python tools/manage_saves.py status
+python tools/manage_saves.py migrate
+python tools/manage_saves.py backups checkpoint
+python tools/manage_saves.py recover checkpoint checkpoint-previous.json --confirm
+```
+
+Use `--directory PATH` before a subcommand to work with an isolated directory. An explicit migration preflights selected documents before writing. Recovery validates the named backup, archives replaced live data, and restores the exact bytes only after confirmation. There is no automatic fallback to stale checkpoints. The rolling checkpoint backup may refer to a previously completed or replaced run. Recover only intentionally and prefer full directory backups for consistent multi-file restoration.
+
+The included `examples/legacy_saves` directory contains four synthetic schema-1 documents and one legacy custom map for verification. Custom map and wave JSON formats and content identifiers are unchanged. The status tool checks custom map identities without rewriting their data. See [Save migrations and recovery](docs/SAVE_MIGRATIONS.md) for fixture testing, backup procedures and recovery instructions.
+
+**Downgrade warning:** releases that only understand schema 1 cannot read schema-2 live data. Back up the entire save directory before upgrading and use an untouched pre-upgrade copy in a separate directory when running older releases. Do not reuse schema-2 live saves with old executables.
 
 ## Project Structure
 
@@ -508,8 +531,11 @@ Simple_TowerDefense/
 │   ├── test_custom_waves.py
 │   ├── test_custom_waves_integration.py
 │   ├── test_performance.py
-│   └── test_performance_integration.py (plus existing test modules)
+│   ├── test_performance_integration.py
+│   ├── test_save_migrations.py
+│   └── test_save_migration_integration.py (plus existing test modules)
 ├── tools/
+│   ├── manage_saves.py
 │   ├── benchmark_combat.py
 │   ├── balance_report.py
 │   ├── build_release.py
@@ -559,7 +585,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Twenty-six Phase 7.8 cases cover ordered spatial queries, adaptive thresholds, bounded metrics, targeting parity, healing parity, direct and multi-target impacts, terrain cache invalidation and diagnostics. Expected total: 283 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Twenty-six Phase 7.8 cases cover ordered spatial queries, adaptive thresholds, bounded metrics, targeting parity, healing parity, direct and multi-target impacts, terrain cache invalidation and diagnostics. Twenty-seven Phase 7.9 cases cover schema migration, exact backups, checksums, corrupted/future documents, write failures, explicit recovery, preferences, statistics and custom-map checkpoint compatibility. Expected total: 310 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -582,9 +608,9 @@ PyInstaller 6.22.3 creates a one-directory application with a windowed launcher,
 
 The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v1.5.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
 
-The preceding workflow and release metadata still describe v1.5.0. For Phases 7.1–7.8, local builds are development-only smoke tests. Do not recreate the v1.5.0 tag or create a v2.0.0 tag until the final release preparation milestone updates all version metadata and validates the complete product.
+The preceding workflow and release metadata still describe v1.5.0. For Phases 7.1–7.9, local builds are development-only smoke tests. Do not recreate the v1.5.0 tag or create a v2.0.0 tag until the final release preparation milestone updates all version metadata and validates the complete product.
 
-The build uses PyInstaller's frozen resource directory for read-only assets and the existing user data directory for saves. No changes to the checkpoint schema are required. See `RELEASE_NOTES.md` and `THIRD_PARTY_NOTICES.md`.
+The build uses PyInstaller's frozen resource directory for read-only assets and the existing user data directory for saves. Phase 7.9 recognizes legacy schema-1 and current schema-2 player documents. See `RELEASE_NOTES.md` and `THIRD_PARTY_NOTICES.md`.
 
 ## Development Workflow
 
@@ -617,7 +643,8 @@ For the v2.0.0 development cycle, use `development/v2.0.0` as an integration bra
 - Phase 7.6 (unreleased): Multiple enemy paths.
 - Phase 7.7 (unreleased): Custom wave editor.
 - Phase 7.8 (unreleased): Performance optimization and balance review.
-- Planned Phases 7.9–7.10: Migrations and release.
+- Phase 7.9 (unreleased): Save migrations and compatibility.
+- Planned Phase 7.10: Final testing and v2.0.0 release.
 
 ## Known Limitations
 
@@ -646,6 +673,15 @@ For the v2.0.0 development cycle, use `development/v2.0.0` as an integration bra
 - Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
+
+### Unreleased — Phase 7.9
+
+- Added checksummed schema-2 player documents with schema-1 read compatibility.
+- Added lazy migration, exact legacy originals, rolling previous saves and explicit recovery.
+- Protected corrupted or unsupported documents from ordinary replacement and clearing.
+- Added save inspection/migration/recovery CLI and synthetic legacy fixtures.
+- Preserved custom map identifiers, gameplay fields and existing mode behavior.
+- Added twenty-seven regression cases; complete local and packaged validation remains required.
 
 ### Unreleased — Phase 7.8
 

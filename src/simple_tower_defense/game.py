@@ -109,7 +109,9 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
             self.save_message = "Save available between waves only."
             return False
         ok = self.store.write("checkpoint", data)
-        self.save_message = "Checkpoint saved." if ok else "Could not save checkpoint."
+        self.save_message = (
+            "Checkpoint saved." if ok else ("Could not save checkpoint: " + self.store.last_error)
+        )
         return ok
 
     def continue_game(self):
@@ -118,6 +120,8 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
             self.save_message = "Checkpoint restored."
             return True
         self.save_message = "No valid checkpoint available."
+        if self.store.last_error:
+            self.save_message = "Checkpoint unavailable: " + self.store.last_error
         return False
 
     def new_run(self, path, mode="Normal", game_mode="Classic"):

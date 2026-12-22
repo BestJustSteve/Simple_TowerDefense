@@ -1,0 +1,9 @@
+{
+  "map": "level_01.json",
+  "gold": 250,
+  "lives": 20,
+  "wave": 1,
+  "kills": 0,
+  "towers": [],
+  "schema": 1
+}
