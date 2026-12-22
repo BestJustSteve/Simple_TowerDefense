@@ -7,7 +7,7 @@ import pygame
 from simple_tower_defense import settings
 from simple_tower_defense.core import specializations
 from simple_tower_defense.entities.projectile import Projectile
-from simple_tower_defense.ui.sprites import draw_tower_sprite
+from simple_tower_defense.ui.sprites import draw_tower_sprite, range_overlay
 
 TARGETING = ("First", "Last", "Closest", "Strongest", "Weakest")
 
@@ -94,8 +94,13 @@ class Tower:
         return -enemy.remaining_distance
 
     def acquire_target(self, enemies):
+        range_squared = self.range**2
         candidates = [
-            e for e in enemies if e.is_alive and not e.reached_exit and self.is_in_range(e)
+            e
+            for e in enemies
+            if e.is_alive
+            and not e.reached_exit
+            and self.position.distance_squared_to(e.position) <= range_squared
         ]
         if self.targeting == "Last":
             return min(candidates, key=self.target_priority, default=None)
@@ -131,16 +136,7 @@ class Tower:
 
     def draw_range(self, screen):
         radius = int(self.range)
-        overlay = pygame.Surface((2 * radius + 2, 2 * radius + 2), pygame.SRCALPHA)
-        pygame.draw.circle(
-            overlay,
-            (*settings.TOWER_RANGE_COLOR, settings.TOWER_RANGE_ALPHA),
-            (radius + 1, radius + 1),
-            radius,
-        )
-        pygame.draw.circle(
-            overlay, (*settings.TOWER_RANGE_COLOR, 160), (radius + 1, radius + 1), radius, 1
-        )
+        overlay = range_overlay(radius)
         screen.blit(overlay, (int(self.position.x) - radius - 1, int(self.position.y) - radius - 1))
 
     def draw(self, screen):

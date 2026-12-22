@@ -90,6 +90,28 @@ def shadow(width: int, height: int) -> pygame.Surface:
     return surface
 
 
+@lru_cache(maxsize=32)
+def cardinal_rotation(image: pygame.Surface, angle: float) -> pygame.Surface:
+    """Reuse exact orthogonal enemy rotations; arbitrary angles still rotate normally."""
+    return pygame.transform.rotate(image, angle)
+
+
+@lru_cache(maxsize=8)
+def range_overlay(radius: int) -> pygame.Surface:
+    """Reuse the exact translucent range graphic for a given integer radius."""
+    overlay = pygame.Surface((2 * radius + 2, 2 * radius + 2), pygame.SRCALPHA)
+    pygame.draw.circle(
+        overlay,
+        (*settings.TOWER_RANGE_COLOR, settings.TOWER_RANGE_ALPHA),
+        (radius + 1, radius + 1),
+        radius,
+    )
+    pygame.draw.circle(
+        overlay, (*settings.TOWER_RANGE_COLOR, 160), (radius + 1, radius + 1), radius, 1
+    )
+    return overlay
+
+
 def draw_tower_sprite(screen, tower) -> bool:
     """Draw base, shadow and recoil-aware turret; preserve missing art fallback."""
     base = sprite(f"tower_{tower.config.id}", 40)
@@ -116,7 +138,11 @@ def draw_enemy_sprite(screen, enemy) -> bool:
     if 0 <= enemy.waypoint_index < len(enemy.waypoints):
         direction = enemy.waypoints[enemy.waypoint_index] - enemy.position
         if direction.length_squared():
-            image = pygame.transform.rotate(image, direction.angle_to(pygame.Vector2(0, -1)))
+            angle = direction.angle_to(pygame.Vector2(0, -1))
+            if direction.x == 0 or direction.y == 0:
+                image = cardinal_rotation(image, angle)
+            else:
+                image = pygame.transform.rotate(image, angle)
     center = (int(enemy.position.x), int(enemy.position.y))
     ground = shadow(28, 14)
     screen.blit(ground, ground.get_rect(center=(center[0] + 2, center[1] + 9)))
