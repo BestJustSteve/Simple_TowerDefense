@@ -1,0 +1,5 @@
+[
+    {"interval": 1.2, "groups": [{"enemy": "aegis", "count": 1}]},
+    {"interval": 1.2, "groups": [{"enemy": "tempest", "count": 1}]},
+    {"interval": 1.5, "groups": [{"enemy": "boss", "count": 1}, {"enemy": "aegis", "count": 1}, {"enemy": "tempest", "count": 1}]}
+]

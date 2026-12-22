@@ -88,5 +88,27 @@
             197,
             229
         ]
+    },
+    "aegis": {
+        "health": 1250,
+        "speed": 43,
+        "reward": 170,
+        "armor": 0.35,
+        "color": [
+            197,
+            165,
+            92
+        ]
+    },
+    "tempest": {
+        "health": 1200,
+        "speed": 52,
+        "reward": 160,
+        "armor": 0.25,
+        "color": [
+            124,
+            190,
+            236
+        ]
     }
 }

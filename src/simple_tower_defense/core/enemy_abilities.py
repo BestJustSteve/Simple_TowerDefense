@@ -25,6 +25,7 @@ UNLOCKS = {
     "boss": (10, AbilityProfile(enrage_threshold=0.40, enrage_speed=1.25)),
     "bulwark": (1, AbilityProfile(heavy_hit_threshold=35, heavy_hit_resistance=0.50)),
     "specter": (1, AbilityProfile(evade_every=3)),
+    "tempest": (1, AbilityProfile(slow_resistance=0.25)),
 }
 
 

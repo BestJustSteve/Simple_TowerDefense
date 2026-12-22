@@ -69,7 +69,8 @@ def test_new_battlefield_geometry_and_waves(filename, theme, route_count):
     waves = load_waves(difficulty.wave_path(path), ENEMIES)
     assert len(waves) == 10
     assert all(len(w.enemies) > 0 and w.interval > 0 for w in waves)
-    assert waves[-1].enemies[-1] == "boss"
+    expected_boss = {"level_08.json": "tempest", "level_10.json": "aegis"}.get(filename, "boss")
+    assert waves[-1].enemies[-1] == expected_boss
 
 
 def test_new_wave_profiles_are_distinct_and_original_mapping_unchanged():

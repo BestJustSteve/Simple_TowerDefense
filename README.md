@@ -11,7 +11,7 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 
 - Latest published release: 2.1.0
 - Development target: 2.2.0
-- Milestone: Phase 9.1 — Advanced enemy archetypes and defensive mechanics
+- Milestone: Phase 9.2 — Advanced boss encounters and unique abilities
 - Status: In development. Package and Windows release metadata stay at 2.1.0 until release preparation; do not publish development builds under that tag.
 
 ## Features
@@ -30,6 +30,8 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 
 - Custom battlefields with up to four independent enemy routes, round-robin spawning, route-aware targeting, and multi-route editing.
 
+- Three boss archetypes with a dedicated health/phase HUD, irreversible health thresholds for Aegis and Tempest, and bounded Endless boss rotations.
+
 - Two new enemy archetypes: Bulwark heavy-hit resistance and Specter deterministic evasion, available via custom waves and late Endless encounters.
 
 - Four original deterministic late-wave enemy abilities: Guard shields, Tank slow resistance, Healer self-regeneration and Boss enrage.
@@ -39,7 +41,7 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 - Resizable window, aspect-ratio-preserving fullscreen and selectable window resolutions.
 - Resolution-independent input for gameplay, menus, the map editor and statistics dashboard, with persistent display preferences.
 
-- Refreshed original pixel artwork for meadow and dirt terrain, route endpoints, all seven tower bases and turrets, and the original six enemy types, plus two new original sprites.
+- Refreshed original pixel artwork for meadow and dirt terrain, route endpoints, all seven tower bases and turrets, and the original six enemy types, plus four new original sprites.
 - Cached route shoulders, translucent contact shadows and three-state button styling shared by the battlefield and standard menus.
 
 - Seventeen persistent achievements, lifetime and per-tower statistics, and paged custom-map records.
@@ -48,7 +50,7 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 
 - Tile-based battlefield with JSON-defined paths and waypoint navigation.
 - Seven tower types with configurable costs, damage, range, cooldowns and special effects.
-- Eight enemy types with configurable health, movement, rewards, armor and healing.
+- Ten enemy types with configurable health, movement, rewards, armor and healing.
 - Mouse-based purchasing, placement validation and range previews.
 - Five selectable targeting priorities and homing projectiles.
 - Splash damage, slowing, chain damage and long-range attacks.
@@ -60,7 +62,7 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 - Main menu, level selection, pause/resume, restart and result menus.
 - Ten battlefields, 1×/2×/3× simulation speed and an FPS display setting.
 
-- Original pixel-art terrain, seven tower bases and rotating turrets, and eight enemy sprites.
+- Original pixel-art terrain, seven tower bases and rotating turrets, and ten enemy sprites.
 - Cached PNG loading and geometric fallback when artwork is unavailable.
 
 - Movement-based sprite bobbing, turret recoil, projectile trails, impact particles, splash rings, lightning arcs, frost rings, floating damage and gold rewards.
@@ -300,7 +302,7 @@ Legacy single-route JSON, content identifiers and checkpoints are retained. Addi
 
 From Map Editor, click **W: Wave editor** or press W when not renaming. The modal opens on the same logical canvas. Switch between the original Classic wave sequence and a custom sequence. New custom waves start with five Grunts at a 0.75-second interval; Copy original waves copies the existing ten-wave definition for editing. Add, duplicate, navigate and remove waves; add, remove, reorder and change enemy groups. Click a group or use Previous/Next, choose the enemy type and adjust the count. Adjust the spawn interval in 0.1-second steps. Apply and return updates the current map draft; Cancel or Escape discards changes made within this modal. Save map persists the draft as a content-addressed map. Play Classic saves the map and starts a run.
 
-Each wave supports 1–12 ordered groups and 1–250 total enemies. A custom sequence contains 1–30 waves, with an interval of 0.1–10 seconds per wave. All eight enemy types are supported: Grunt, Runner, Tank, Healer, Boss, Guard, Bulwark and Specter. Validation rejects invalid types, nonfinite intervals, noninteger counts, empty sequences and oversized files. Group order defines the queue; multiple routes still receive enemies round-robin across groups. Difficulty modifiers, normal rewards and enemy ability unlock thresholds remain in effect. Custom waves need not end in a boss. Preview shows the total enemies, selected-wave count and nominal first-to-last spawn span before difficulty scaling; it is not a difficulty prediction.
+Each wave supports 1–12 ordered groups and 1–250 total enemies. A custom sequence contains 1–30 waves, with an interval of 0.1–10 seconds per wave. All ten enemy types are supported: Grunt, Runner, Tank, Healer, Boss, Guard, Bulwark, Specter, Aegis and Tempest. Validation rejects invalid types, nonfinite intervals, noninteger counts, empty sequences and oversized files. Group order defines the queue; multiple routes still receive enemies round-robin across groups. Difficulty modifiers, normal rewards and enemy ability unlock thresholds remain in effect. Custom waves need not end in a boss. Preview shows the total enemies, selected-wave count and nominal first-to-last spawn span before difficulty scaling; it is not a difficulty prediction.
 
 The map's optional `waves` field is an array using the existing wave configuration structure:
 
@@ -393,7 +395,7 @@ New Game > Campaign opens the campaign map (level selection with locks, ratings 
 
 ## Game Modes
 
-Built-in Classic uses ten-wave, map-specific encounters (the five original sequences are unchanged); custom Classic maps may use a custom sequence. Endless generates waves on demand on any battlefield and ends when lives run out (a technical wave-number limit of one billion also applies). Bosses appear every fifth wave. Guards unlock at wave 3, Tanks at wave 4, Healers at wave 6, and Runners at wave 2. Enemy health is multiplied by `1 + 0.12 * (wave - 1)` after difficulty scaling. Base spawn interval decreases from 1.5 seconds by 0.045 seconds per wave to a minimum of 0.35 seconds, before difficulty scaling. Starting at wave 11, Bulwarks replace up to 10 Guards, one additional replacement per wave. Starting at wave 14, Specters replace up to 12 Runners in the same manner. Counts and spawn intervals are unchanged from v2.1.0. Enemy counts are capped at 157 per wave for bounded memory use; health continues to increase. Existing wave bonuses apply to both modes. Endless records count completed waves, not the wave where defeat occurred. Classic records retain their original keys; Endless keys append `:Endless`. All three modes share a single checkpoint slot. No balance guarantee is made.
+Built-in Classic uses ten-wave, map-specific encounters (the five original sequences are unchanged); custom Classic maps may use a custom sequence. Endless generates waves on demand on any battlefield and ends when lives run out (a technical wave-number limit of one billion also applies). Bosses appear every fifth wave. Aegis replaces the final standard boss on waves 15 and 25; Tempest on wave 20. From wave 30 onward, each boss wave ends with both new bosses. Total boss count remains capped at five. Guards unlock at wave 3, Tanks at wave 4, Healers at wave 6, and Runners at wave 2. Enemy health is multiplied by `1 + 0.12 * (wave - 1)` after difficulty scaling. Base spawn interval decreases from 1.5 seconds by 0.045 seconds per wave to a minimum of 0.35 seconds, before difficulty scaling. Starting at wave 11, Bulwarks replace up to 10 Guards, one additional replacement per wave. Starting at wave 14, Specters replace up to 12 Runners in the same manner. Counts and spawn intervals are unchanged from v2.1.0. Enemy counts are capped at 157 per wave for bounded memory use; health continues to increase. Existing wave bonuses apply to both modes. Endless records count completed waves, not the wave where defeat occurred. Classic records retain their original keys; Endless keys append `:Endless`. All three modes share a single checkpoint slot. No balance guarantee is made.
 
 ## Controls
 
@@ -495,6 +497,8 @@ The initial specialization balance is a development proposal and requires extend
 | Guard | 220 | 95 | 24 | 20% armor |
 | Bulwark | 280 | 82 | 30 | 15% armor; heavy-hit resistance |
 | Specter | 90 | 145 | 16 | Every third damaging hit evaded |
+| Aegis | 1250 | 43 | 170 | 35% armor; threshold shields |
+| Tempest | 1200 | 52 | 160 | 25% armor; phase speed boosts and slow resistance |
 
 ### Advanced enemy abilities (Phase 7.5)
 
@@ -511,7 +515,7 @@ An ability applies only if that enemy is actually part of a wave. Earlier occurr
 
 Armor is applied first, then the shield absorbs the reduced damage, and only overflow reduces health. Shield loss is not counted as HP damage by statistics, does not block slow effects, and cannot be regenerated or restored by ally healing. Tank resistance transforms a 45% slow into a 22.5% slow; the original duration still applies. Regeneration resets its two-second delay after positive damage and cannot resurrect dead enemies or overfill HP. Healers continue their existing ally-healing ability as well. Boss enrage is threshold-based, not permanent: healing above 40% HP restores normal speed; existing slows still apply to the modified speed.
 
-Each enemy owns independent mutable ability state. No active-wave serialization is added: the abilities and their initial state are recreated deterministically on spawning after restoring an existing wave-boundary checkpoint. Existing checkpoint and preference schemas, kills, rewards, achievements, wave definitions and tower specialization fields are preserved. Direct construction of an Enemy without an ability profile retains the original behavior. The additional enemy difficulty is a balancing proposal; test extended sessions before release.
+Each enemy owns independent mutable ability state. No active-wave serialization is added: the abilities and their initial state are recreated deterministically on spawning after restoring an existing wave-boundary checkpoint. Existing checkpoint and preference schemas, kills, rewards, achievements, wave definitions and tower specialization fields are preserved. Direct construction of a legacy Enemy without an ability profile retains the original behavior. New boss state is selected by enemy kind. The additional enemy difficulty is a balancing proposal; test extended sessions before release.
 
 ### Advanced enemy archetypes (Phase 9.1)
 
@@ -521,9 +525,28 @@ Specters evade every third positive incoming hit, counted independently for each
 
 Gold brackets identify Bulwarks, and three small blue pips below Specters show the current hit cycle. The two new 32×32 PNGs can be regenerated with `python tools/generate_advanced_enemy_artwork.py`. Existing artwork and stats are unchanged.
 
-The new enemies appear automatically in Endless from waves 11 (Bulwark) and 14 (Specter). Custom Classic waves can use either enemy from wave one; their abilities are active whenever spawned. Existing built-in Classic and Campaign wave files are unchanged. The example `examples/advanced_enemies_waves.json` can be copied to the wave import directory as `waves.json`, then imported with the custom wave editor. The example is a quick mechanic demonstration, not a balanced challenge.
+The new enemies appear automatically in Endless from waves 11 (Bulwark) and 14 (Specter). Custom Classic waves can use either enemy from wave one; their abilities are active whenever spawned. Phase 9.1 preserves built-in Classic and Campaign wave files; Phase 9.2 changes only the final boss on stages 8 and 10. The example `examples/advanced_enemies_waves.json` can be copied to the wave import directory as `waves.json`, then imported with the custom wave editor. The example is a quick mechanic demonstration, not a balanced challenge.
 
 No new save fields or mid-wave serialization are needed: the hit cycle is recreated at spawn. Existing v2.1.0 wave-boundary saves load normally; ongoing Endless runs encounter the updated generation rules from the next wave. Custom maps using new enemy identifiers require the Phase 9.1 source or later and are not valid in v2.1.0. Back up saves before using development versions. Damage statistics continue to measure actual HP loss, including zero for evasion. Initial enemy numbers are provisional, and the next balancing phase should reassess late Endless difficulty.
+
+### Advanced boss encounters (Phase 9.2)
+
+Aegis and Tempest have independent, irreversible three-phase state. A surviving hit that crosses 65% or 30% of maximum HP advances the phase. Healing cannot undo a phase, grant its benefit again, or restore spent shields. Lethal hits do not grant phase shields. The original Boss retains its reversible enrage below 40% HP from wave 10 onward.
+
+| Boss | Phase 1 (above 65% HP) | Phase 2 (at or below 65%) | Phase 3 (at or below 30%) |
+|---|---|---|---|
+| Aegis | Guarded | Fortified: one-time shield worth 12% scaled maximum HP | Last Stand: another one-time 12% shield |
+| Tempest | Steady: base speed | Surge: 1.25× movement | Overdrive: 1.5× movement |
+
+Aegis begins without a phase shield. Armor applies before damage and any existing shield; a newly earned shield absorbs subsequent hits, not the hit triggering that shield. If a single surviving hit crosses both thresholds, both grants are credited (each rounded up); spending a shield or healing above a threshold cannot refresh it. Shields count separately from actual HP damage. Tempest has 25% slow-strength resistance in every phase; duration is unchanged. A 50% slow therefore reduces its speed by 37.5%. Its phase speed multiplier never reverses, even if healed.
+
+New boss sprites have cyan, gold and red phase rings. The HUD only appears while at least one living unescaped boss is active. It displays the name, phase, number of active bosses, current/maximum HP and a health bar for the boss closest to its exit; remaining-route distance breaks selection, with stable spawn order on ties. A separate blue strip displays remaining shield capacity relative to its peak. Other bosses retain their own overhead HP and shield bars.
+
+Classic and Campaign wave 10 on Frostline Pass uses Tempest; Ember Bastion uses Aegis. The other eight maps and all non-boss groups remain unchanged. Endless waves 5 and 10 retain standard bosses, 15 and 25 replace the last boss with Aegis, and 20 replaces the last boss with Tempest. Starting at wave 30 every fifth wave ends with Aegis and Tempest; non-boss groups, total counts and intervals are unchanged. New bosses remain selectable from the first custom Classic wave. Import `examples/boss_encounter_waves.json` as `wave_imports/waves.json` to test all three boss archetypes. The example is a mechanics demonstration, not a tuned challenge.
+
+Original boss artwork is unchanged; regenerate the two new PNGs with `python tools/generate_boss_artwork.py`. New boss state is reconstructed on spawn, not persisted mid-wave. Existing wave-boundary checkpoints restore the current encounter definition, including updated bosses on stages 8 and 10. Custom maps with the new IDs require Phase 9.2 or later. Life loss stays at one per escaped enemy; rewards and kills use existing accounting. Record keys, map IDs and schema remain unchanged.
+
+Normal Classic mixed-strategy automated probes completed Frostline Pass with 20/20 lives and Ember Bastion with 30/30 lives (ten waves each). These are fixed-strategy observations, not proof of player success, balance on other difficulties or packaged Windows performance. Boss health, armor, speed, rewards and phase thresholds are provisional until Phase 9.7.
 
 ## Difficulty and Targeting
 
@@ -779,7 +802,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Twenty-six Phase 7.8 cases cover ordered spatial queries, adaptive thresholds, bounded metrics, targeting parity, healing parity, direct and multi-target impacts, terrain cache invalidation and diagnostics. Twenty-seven Phase 7.9 cases cover schema migration, exact backups, checksums, corrupted/future documents, write failures, explicit recovery, preferences, statistics and custom-map checkpoint compatibility. Five Phase 7.10 release-verification cases cover metadata alignment, archive structure, checksum mismatch, missing release notes and invalid manifest filenames. Phase 8.1 adds 24 regression cases covering default map compatibility, accepted and invalid theme IDs, legacy custom-map hashes, themed revisions, fallback palettes, texture lookup, cache invalidation, editor import and themed/legacy checkpoint restoration. Phase 8.2 adds 14 regression cases covering native opacity and dimensions, variant uniqueness, deterministic generator pixel parity, real terrain rendering, theme cache invalidation and protection of legacy files when generating new art. Phase 8.3 adds 24 regression cases covering geometry, wave selection, all new map checkpoint/spawn paths, legacy campaign rewards and achievements, new records, level button layout and records paging. The existing full-Campaign test now expects ten stages. Phase 8.4 adds 24 regression cases covering all five artwork sets, generator parity, deterministic layout on all ten maps, isolated RNG, custom map identity, particle bounds, clipping, missing artwork, construction and sale, checkpoint parity, terrain cache reuse and frame-speed-independent pause behavior. Phase 8.5 adds 24 regression cases covering preview pixel parity across five themes, incomplete drafts, theme and grid controls, cache reuse, early waypoint validation, route controls, layout fit, immutable themed revisions, preserved waves and modal shortcut isolation. Phase 8.6 adds 32 regression cases covering tuned tower stats and original prices, specialized checkpoint investment, exact cardinal rotation and range overlay pixel parity, cache capacity, five targeting modes, probe isolation/determinism and all ten map/wave bounds. Phase 8.7 adds 15 regression cases for missing expansion resources, missing shipped docs/examples, unsafe or duplicate ZIP paths, empty required files and stale release metadata. Phase 9.1 adds 24 regression cases covering heavy-hit resistance, evasion, direct and secondary projectile damage, slow compatibility, bounded Endless replacements, sprite resources, custom waves, and checkpoints. Expected total: 496 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Twenty-six Phase 7.8 cases cover ordered spatial queries, adaptive thresholds, bounded metrics, targeting parity, healing parity, direct and multi-target impacts, terrain cache invalidation and diagnostics. Twenty-seven Phase 7.9 cases cover schema migration, exact backups, checksums, corrupted/future documents, write failures, explicit recovery, preferences, statistics and custom-map checkpoint compatibility. Five Phase 7.10 release-verification cases cover metadata alignment, archive structure, checksum mismatch, missing release notes and invalid manifest filenames. Phase 8.1 adds 24 regression cases covering default map compatibility, accepted and invalid theme IDs, legacy custom-map hashes, themed revisions, fallback palettes, texture lookup, cache invalidation, editor import and themed/legacy checkpoint restoration. Phase 8.2 adds 14 regression cases covering native opacity and dimensions, variant uniqueness, deterministic generator pixel parity, real terrain rendering, theme cache invalidation and protection of legacy files when generating new art. Phase 8.3 adds 24 regression cases covering geometry, wave selection, all new map checkpoint/spawn paths, legacy campaign rewards and achievements, new records, level button layout and records paging. The existing full-Campaign test now expects ten stages. Phase 8.4 adds 24 regression cases covering all five artwork sets, generator parity, deterministic layout on all ten maps, isolated RNG, custom map identity, particle bounds, clipping, missing artwork, construction and sale, checkpoint parity, terrain cache reuse and frame-speed-independent pause behavior. Phase 8.5 adds 24 regression cases covering preview pixel parity across five themes, incomplete drafts, theme and grid controls, cache reuse, early waypoint validation, route controls, layout fit, immutable themed revisions, preserved waves and modal shortcut isolation. Phase 8.6 adds 32 regression cases covering tuned tower stats and original prices, specialized checkpoint investment, exact cardinal rotation and range overlay pixel parity, cache capacity, five targeting modes, probe isolation/determinism and all ten map/wave bounds. Phase 8.7 adds 15 regression cases for missing expansion resources, missing shipped docs/examples, unsafe or duplicate ZIP paths, empty required files and stale release metadata. Phase 9.1 adds 24 regression cases covering heavy-hit resistance, evasion, direct and secondary projectile damage, slow compatibility, bounded Endless replacements, sprite resources, custom waves, and checkpoints. Phase 9.2 adds 28 regression cases for boss thresholds, shields, evasion of repeat phase triggers by healing, movement, spawn cadence, HUD selection, sprites, checkpoints and rewards. Expected total: 524 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -849,7 +872,7 @@ For the v2.2.0 development cycle, use `development/v2.2.0` as an integration bra
 - Phase 8.6 (v2.1.0 development): Balance, performance and compatibility.
 - Phase 8.7 (v2.1.0): Final testing, release metadata and distribution verification.
 - Phase 9.1 (v2.2.0 development): Advanced enemy archetypes and defensive mechanics.
-- Phase 9.2 (planned): Boss encounters and unique abilities.
+- Phase 9.2 (v2.2.0 development): Boss encounters and unique abilities.
 - Phase 9.3 (planned): Player abilities and battlefield support powers.
 - Phase 9.4 (planned): Tower synergies.
 - Phase 9.5 (planned): Difficulty modifiers and challenge modes.
@@ -861,7 +884,7 @@ For the v2.2.0 development cycle, use `development/v2.2.0` as an integration bra
 
 - All five themes have terrain artwork; missing PNGs fall back to their palettes. Theme selection is supported through map JSON and the interactive editor; the editor previews the full textures and static scenery.
 
-- Late-wave enemy ability values require balance playtesting; splitting enemies and elemental resistances are not included; Phase 9.1 adds two new archetypes with provisional balance.
+- Late-wave enemy ability values require balance playtesting; splitting enemies and elemental resistances are not included; Phases 9.1–9.2 add four new archetypes with provisional balance.
 
 - Specialization bonuses require balance playtesting. No respec, support auras or new status effects yet.
 
@@ -886,6 +909,14 @@ For the v2.2.0 development cycle, use `development/v2.2.0` as an integration bra
 - Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
+
+### v2.2.0 development — Phase 9.2
+
+- Add Aegis and Tempest with one-time shield thresholds, persistent speed phases and original sprites.
+- Integrate new bosses into stages 8 and 10, late Endless boss cycles and custom waves.
+- Display active boss health, phase and shield in the HUD, without changing targeting or economy.
+- Extend packaged smoke checks and add 28 automated regression cases (524 total).
+- Preserve previous release metadata and wave-boundary save schemas; no v2.2.0 release is created yet.
 
 ### v2.2.0 development — Phase 9.1
 

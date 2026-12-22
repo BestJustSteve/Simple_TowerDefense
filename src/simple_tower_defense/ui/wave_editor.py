@@ -209,6 +209,8 @@ class WaveEditor:
             hint = {
                 "bulwark": "Heavy-hit resistance: halves damage above 35 after armor.",
                 "specter": "Evades every third hit; slowing still applies.",
+                "aegis": "Boss: gains shields at 65% and 30% HP.",
+                "tempest": "Boss: faster at 65% and 30% HP; resists slows.",
             }.get(self.group["enemy"])
             if hint:
                 g.draw_text(hint, (40, 632), small=True)
