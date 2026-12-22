@@ -1,0 +1,16 @@
+{
+  "counts": {
+    "kills": 31,
+    "waves": 5,
+    "runs": 1,
+    "defeats": 1
+  },
+  "towers": {},
+  "run_ids": [
+    "0123456789abcdef0123456789abcdef"
+  ],
+  "unlocked": [
+    "first_run"
+  ],
+  "schema": 1
+}

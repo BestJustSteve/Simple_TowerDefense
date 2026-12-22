@@ -7,6 +7,8 @@ import re
 import tempfile
 from pathlib import Path
 
+from simple_tower_defense.core import custom_waves, routes
+
 COLUMNS, ROWS, TILE = 26, 16, 40
 FILENAME = re.compile(r"custom_[0-9a-f]{64}\.json")
 
@@ -55,7 +57,7 @@ def validate(data):
             if (x, y) in visited:
                 raise ValueError("Path cannot cross or retrace itself.")
             visited.add((x, y))
-    return {
+    result = {
         "name": name.strip(),
         "columns": COLUMNS,
         "rows": ROWS,
@@ -64,6 +66,12 @@ def validate(data):
         "starting_lives": lives,
         "path": path,
     }
+    additional = routes.validate_additional(path, data.get("additional_paths", []), COLUMNS, ROWS)
+    if additional:
+        result["additional_paths"] = additional
+    if "waves" in data:
+        result["waves"] = custom_waves.validate(data["waves"])
+    return result
 
 
 def filename(data):

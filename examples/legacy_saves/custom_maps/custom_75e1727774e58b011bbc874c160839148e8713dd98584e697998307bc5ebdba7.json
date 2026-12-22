@@ -1,0 +1,19 @@
+{
+  "name": "Legacy Crossing",
+  "columns": 26,
+  "rows": 16,
+  "tile_size": 40,
+  "starting_gold": 250,
+  "starting_lives": 20,
+  "path": [
+    [
+      0,
+      5
+    ],
+    [
+      25,
+      5
+    ]
+  ],
+  "id": "custom_75e1727774e58b011bbc874c160839148e8713dd98584e697998307bc5ebdba7"
+}

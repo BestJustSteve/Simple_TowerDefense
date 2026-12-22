@@ -5,6 +5,7 @@ import math
 import pygame
 
 from simple_tower_defense import settings
+from simple_tower_defense.core import specializations
 from simple_tower_defense.entities.projectile import Projectile
 from simple_tower_defense.ui.sprites import draw_tower_sprite
 
@@ -17,6 +18,7 @@ class Tower:
         self.position = pygame.Vector2(position)
         self.config = config
         self.level = 1
+        self.specialization = None
         self.targeting = "First"
         self.invested = config.cost
         self.cooldown_remaining = 0.0
@@ -25,15 +27,18 @@ class Tower:
 
     @property
     def damage(self):
-        return math.floor(self.config.damage * (1, 1.5, 2)[self.level - 1] + 0.5)
+        base = self.config.damage * (1, 1.5, 2)[self.level - 1]
+        return math.floor(base * self.specialization_profile.damage + 0.5)
 
     @property
     def range(self):
-        return self.config.range * (1, 1.1, 1.2)[self.level - 1]
+        base = self.config.range * (1, 1.1, 1.2)[self.level - 1]
+        return base * self.specialization_profile.range
 
     @property
     def cooldown(self):
-        return self.config.cooldown * (1, 0.9, 0.8)[self.level - 1]
+        base = self.config.cooldown * (1, 0.9, 0.8)[self.level - 1]
+        return base * self.specialization_profile.cooldown
 
     @property
     def upgrade_cost(self):
@@ -55,15 +60,38 @@ class Tower:
         self.level += 1
         return cost
 
+    @property
+    def specialization_profile(self):
+        if self.specialization is None:
+            return specializations.NEUTRAL
+        return (
+            specializations.lookup(self.config.id, self.specialization) or specializations.NEUTRAL
+        )
+
+    @property
+    def specialization_cost(self):
+        if self.level != 3 or self.specialization is not None:
+            return None
+        if self.config.id not in specializations.SPECIALIZATIONS:
+            return None
+        return math.ceil(self.config.cost * 0.75)
+
+    def specialize(self, branch, available_gold):
+        cost = self.specialization_cost
+        if cost is None or available_gold < cost:
+            return 0
+        if specializations.lookup(self.config.id, branch) is None:
+            return 0
+        self.specialization = branch
+        self.invested += cost
+        return cost
+
     def is_in_range(self, enemy):
         return self.position.distance_squared_to(enemy.position) <= self.range**2
 
     @staticmethod
     def target_priority(enemy):
-        return (
-            enemy.waypoint_index,
-            -enemy.position.distance_to(enemy.waypoints[enemy.waypoint_index]),
-        )
+        return -enemy.remaining_distance
 
     def acquire_target(self, enemies):
         candidates = [

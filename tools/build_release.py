@@ -21,7 +21,7 @@ def main() -> None:
         raise SystemExit("64-bit Python is required.")
     metadata = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     version = metadata["project"]["version"]
-    if version != "1.5.0":
+    if version != "2.0.0":
         raise SystemExit("Update the build version metadata before building a different version.")
     from simple_tower_defense.settings import VERSION
 
@@ -75,7 +75,7 @@ def main() -> None:
         )
         if not marker.is_file() or marker.read_text(encoding="utf-8") != "OK":
             raise RuntimeError("Packaged smoke test did not complete.")
-    for name in ("README.md", "THIRD_PARTY_NOTICES.md", "LICENSE"):
+    for name in ("README.md", "RELEASE_NOTES.md", "THIRD_PARTY_NOTICES.md", "LICENSE"):
         if (ROOT / name).is_file():
             shutil.copy2(ROOT / name, bundle / name)
     for package in ("pygame", "pyinstaller", "pyinstaller-hooks-contrib"):

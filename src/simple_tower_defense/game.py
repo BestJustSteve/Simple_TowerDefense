@@ -1,6 +1,7 @@
 """Coordinate gameplay, economy, combat and rendering."""
 
 import json
+from time import perf_counter
 
 import pygame
 
@@ -8,33 +9,40 @@ from simple_tower_defense import settings
 from simple_tower_defense.core import (
     campaign,
     custom_maps,
+    custom_waves,
     difficulty,
     endless,
     persistence,
     statistics,
 )
 from simple_tower_defense.core.game_map import GameMap
+from simple_tower_defense.core.performance import FrameMetrics
 from simple_tower_defense.core.tower_config import load_tower_configs
-from simple_tower_defense.core.wave_config import load_waves
 from simple_tower_defense.systems.combat import CombatMixin
 from simple_tower_defense.systems.placement import TowerPlacement
 from simple_tower_defense.systems.spawner import EnemySpawner
 from simple_tower_defense.systems.tower_actions import TowerActionsMixin
 from simple_tower_defense.ui.audio import Audio
 from simple_tower_defense.ui.battlefield_renderer import BattlefieldRendererMixin
+from simple_tower_defense.ui.display import Display
 from simple_tower_defense.ui.editor import Editor
 from simple_tower_defense.ui.effects import Effects
 from simple_tower_defense.ui.menu import Menu, Screen
 from simple_tower_defense.ui.statistics_screen import StatisticsScreen
+from simple_tower_defense.ui.terrain_cache import TerrainCache
 
 
 class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
     def __init__(self):
         pygame.init()
         self.audio = Audio()
-        self.screen = pygame.display.set_mode((settings.SCREEN_WIDTH, settings.SCREEN_HEIGHT))
+        self.display = Display()
+        self.screen = self.display.canvas
         pygame.display.set_caption(settings.TITLE)
         self.clock = pygame.time.Clock()
+        self.performance = FrameMetrics()
+        self.performance_enabled = False
+        self.terrain_cache = TerrainCache()
         self.font = pygame.font.Font(None, 28)
         self.small_font = pygame.font.Font(None, 21)
         self.running = True
@@ -47,7 +55,9 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
         self.editor = Editor(self)
         self.statistics_screen = StatisticsScreen(self)
         self.save_message = ""
-        persistence.load_preferences(self, self.store.read("preferences"))
+        preferences = self.store.read("preferences")
+        persistence.load_preferences(self, preferences)
+        self.display.restore(preferences)
 
     def reset_level(self, map_path, mode="Normal", game_mode="Classic"):
         if game_mode not in endless.MODES:
@@ -71,12 +81,18 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
         self.tower_configs = load_tower_configs(settings.TOWERS_CONFIG)
         self.enemy_types = json.loads(settings.ENEMIES_CONFIG.read_text(encoding="utf-8"))
         self.enemy_types = difficulty.scale_enemies(self.enemy_types, mode)
-        self.waves = load_waves(difficulty.wave_path(map_path), self.enemy_types)
+        self.waves = custom_waves.for_map(
+            map_path,
+            difficulty.wave_path(map_path),
+            self.enemy_types,
+            game_mode,
+        )
         interval = difficulty.PROFILES[mode][4]
         self.waves = [type(w)(w.interval * interval, w.enemies) for w in self.waves]
         self.placement = TowerPlacement(self.game_map)
         self.selected_config = self.selected_tower = None
         self.spawner = EnemySpawner(self.game_map.get_waypoints())
+        self.spawner.set_routes(self.game_map.get_routes())
         self.wave_active = False
         x = settings.MAP_WIDTH + 12
         self.tower_buttons = {
@@ -93,7 +109,9 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
             self.save_message = "Save available between waves only."
             return False
         ok = self.store.write("checkpoint", data)
-        self.save_message = "Checkpoint saved." if ok else "Could not save checkpoint."
+        self.save_message = (
+            "Checkpoint saved." if ok else ("Could not save checkpoint: " + self.store.last_error)
+        )
         return ok
 
     def continue_game(self):
@@ -102,6 +120,8 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
             self.save_message = "Checkpoint restored."
             return True
         self.save_message = "No valid checkpoint available."
+        if self.store.last_error:
+            self.save_message = "Checkpoint unavailable: " + self.store.last_error
         return False
 
     def new_run(self, path, mode="Normal", game_mode="Classic"):
@@ -114,7 +134,9 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
         self.save_checkpoint()
 
     def save_preferences(self):
-        return self.store.write("preferences", persistence.preferences(self))
+        data = persistence.preferences(self)
+        data["display"] = self.display.preferences()
+        return self.store.write("preferences", data)
 
     def level_label(self, path, name):
         records = self.store.read("records") or {}
@@ -125,6 +147,10 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
         return name
 
     def handle_left_click(self, position):
+        for rect, branch in self.specialization_buttons():
+            if rect.collidepoint(position):
+                self.specialize_selected(branch)
+                return
         if self.game_over or self.victory:
             return
         for button, action in (
@@ -147,6 +173,13 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
 
     def handle_events(self):
         for event in pygame.event.get():
+            if self.display.handle_event(event):
+                if event.type == pygame.KEYDOWN:
+                    self.save_preferences()
+                continue
+            event = self.display.map_event(event)
+            if event is None:
+                continue
             if event.type == pygame.QUIT:
                 self.running = False
             elif self.screen_state == Screen.STATISTICS:
@@ -178,6 +211,13 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
         self.speed = {1: 2, 2: 3, 3: 1}[self.speed]
 
     def handle_game_event(self, event):
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_F3:
+            self.performance_enabled = not self.performance_enabled
+            self.performance.clear()
+            return
+        if event.type == pygame.KEYDOWN and event.key in (pygame.K_y, pygame.K_h):
+            self.specialize_selected("power" if event.key == pygame.K_y else "utility")
+            return
         if event.type == pygame.QUIT:
             self.running = False
         elif event.type == pygame.KEYDOWN:
@@ -246,10 +286,21 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
                 dt = self.clock.tick(settings.FPS) / 1000
                 self.handle_events()
                 self.audio.sync(self.screen_state.name, self.victory)
+                measuring = self.performance_enabled and self.screen_state == Screen.PLAYING
+                if measuring:
+                    update_start = perf_counter()
                 if self.screen_state == Screen.PLAYING:
                     for _ in range(self.speed):
                         self.update(min(dt, 0.05))
-                self.render()
+                if measuring:
+                    render_start = perf_counter()
+                    self.render()
+                    self.performance.record(
+                        (render_start - update_start) * 1000,
+                        (perf_counter() - render_start) * 1000,
+                    )
+                else:
+                    self.render()
         finally:
             self.save_preferences()
             pygame.quit()

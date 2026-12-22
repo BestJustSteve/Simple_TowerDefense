@@ -3,8 +3,11 @@
 import pygame
 
 from simple_tower_defense import settings
+from simple_tower_defense.core import specializations
 from simple_tower_defense.entities.tower import Tower
+from simple_tower_defense.ui.battlefield_style import draw_styled_button
 from simple_tower_defense.ui.menu import Screen
+from simple_tower_defense.ui.performance_overlay import draw_performance
 from simple_tower_defense.ui.sprites import draw_terrain
 
 
@@ -36,12 +39,7 @@ class BattlefieldRendererMixin:
         self.draw_button(self.menu.pause_button, "Pause (P)")
 
     def draw_button(self, rect, label, enabled=True, selected=False):
-        color = settings.BUTTON_SELECTED_COLOR if selected else settings.BUTTON_COLOR
-        if not enabled:
-            color = settings.BUTTON_DISABLED_COLOR
-        pygame.draw.rect(self.screen, color, rect, border_radius=5)
-        text = self.small_font.render(label, True, settings.TEXT_COLOR)
-        self.screen.blit(text, text.get_rect(center=rect.center))
+        draw_styled_button(self.screen, self.small_font, rect, label, enabled, selected)
 
     def draw_sidebar(self):
         x = settings.MAP_WIDTH + 12
@@ -84,7 +82,35 @@ class BattlefieldRendererMixin:
         upgrade = f"Upgrade (U): {cost} gold" if cost else "Upgrade (U)"
         if tower and cost is None:
             upgrade = "Maximum level"
-        self.draw_button(self.upgrade_button, upgrade, cost is not None and self.gold >= cost)
+        choices = self.specialization_buttons()
+        if choices:
+            self.draw_text(f"Specialize: {tower.specialization_cost}g each", (x, 474), small=True)
+            for (rect, branch), key in zip(choices, ("Y", "H"), strict=True):
+                profile = specializations.lookup(tower.config.id, branch)
+                self.draw_button(
+                    rect, f"{key}: {profile.name}", self.gold >= tower.specialization_cost
+                )
+                if rect.collidepoint(self.display.mouse_position()):
+                    pygame.draw.rect(
+                        self.screen, settings.SIDEBAR_COLOR, (x, 404, self.upgrade_button.width, 68)
+                    )
+                    damage = int(tower.damage * profile.damage + 0.5)
+                    self.draw_text(f"Damage: {tower.damage} > {damage}", (x, 405), small=True)
+                    self.draw_text(
+                        f"Range: {tower.range:g} > {tower.range * profile.range:g}",
+                        (x, 428),
+                        small=True,
+                    )
+                    projected_cooldown = tower.cooldown * profile.cooldown
+                    self.draw_text(
+                        f"Cooldown: {tower.cooldown:.2f} > {projected_cooldown:.2f}s",
+                        (x, 451),
+                        small=True,
+                    )
+        else:
+            if tower and tower.specialization is not None:
+                self.draw_text(f"Path: {tower.specialization_profile.name}", (x, 474), small=True)
+            self.draw_button(self.upgrade_button, upgrade, cost is not None and self.gold >= cost)
         self.draw_button(
             self.sell_button,
             f"Sell (S): {tower.sell_value} gold" if tower else "Sell (S)",
@@ -112,7 +138,7 @@ class BattlefieldRendererMixin:
     def draw_placement_preview(self):
         if self.selected_config is None:
             return
-        grid = self.game_map.pixel_to_grid(pygame.mouse.get_pos())
+        grid = self.game_map.pixel_to_grid(self.display.mouse_position())
         x, y = grid
         if not (0 <= x < self.game_map.columns and 0 <= y < self.game_map.rows):
             return
@@ -133,14 +159,14 @@ class BattlefieldRendererMixin:
     def render(self):
         if self.screen_state == Screen.STATISTICS:
             self.statistics_screen.draw()
-            pygame.display.flip()
+            self.display.present()
             return
         if self.screen_state == Screen.EDITOR:
             self.editor.draw()
-            pygame.display.flip()
+            self.display.present()
             return
         self.screen.fill(settings.BACKGROUND_COLOR)
-        draw_terrain(self.screen, self.game_map)
+        self.terrain_cache.draw(self.screen, self.game_map, draw_terrain)
         self.screen.set_clip(pygame.Rect(0, 80, settings.MAP_WIDTH, settings.MAP_HEIGHT))
         if self.selected_tower:
             self.selected_tower.draw_range(self.screen)
@@ -152,5 +178,7 @@ class BattlefieldRendererMixin:
         self.screen.set_clip(None)
         self.draw_hud()
         self.draw_sidebar()
+        if self.screen_state == Screen.PLAYING and self.performance_enabled:
+            draw_performance(self)
         self.menu.draw()
-        pygame.display.flip()
+        self.display.present()

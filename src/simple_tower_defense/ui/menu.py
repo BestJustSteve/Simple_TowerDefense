@@ -134,6 +134,8 @@ class Menu:
                 (f"Music: {g.audio.music}%", lambda: g.audio.cycle("music")),
                 (f"Effects: {g.audio.effects}%", lambda: g.audio.cycle("effects")),
                 (f"Mute: {'On' if g.audio.muted else 'Off'}", g.audio.toggle_mute),
+                (f"Display: {g.display.mode_label} (F11)", g.display.toggle_fullscreen),
+                (f"Resolution: {g.display.resolution_label} (F10)", g.display.cycle_resolution),
                 ("Back", lambda: self.go(self.return_screen)),
             ]
         if state == Screen.CONFIRM_RESTART:
@@ -153,6 +155,15 @@ class Menu:
         return []
 
     def layouts(self):
+        if self.game.screen_state == Screen.SETTINGS:
+            return [
+                (
+                    pygame.Rect(settings.SCREEN_WIDTH // 2 - 200, 270 + i * 49, 400, 43),
+                    label,
+                    action,
+                )
+                for i, (label, action) in enumerate(self.buttons())
+            ]
         if self.game.screen_state == Screen.RECORDS:
             return [
                 (
@@ -249,4 +260,4 @@ class Menu:
                     g.draw_text(label, (x, y + 20), small=True)
                     g.draw_text(score, (x, y + 40), small=True)
         for rect, label, _ in self.layouts():
-            g.draw_button(rect, label, selected=rect.collidepoint(pygame.mouse.get_pos()))
+            g.draw_button(rect, label, selected=rect.collidepoint(g.display.mouse_position()))

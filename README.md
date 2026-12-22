@@ -3,17 +3,35 @@
 [![Continuous Integration](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BestJustSteve/Simple_TowerDefense/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![Pygame](https://img.shields.io/badge/Pygame-2.6.1-green)
-![Version](https://img.shields.io/badge/Version-1.5.0-orange)
+![Version](https://img.shields.io/badge/Version-2.0.0-orange)
 
-A modular 2D tower defense strategy game built with Python and Pygame. Defend a battlefield, purchase and upgrade towers, and survive ten waves in Classic mode, keep defending in Endless mode, or unlock stages and towers in Campaign mode. The project emphasizes configuration-driven mechanics, object-oriented design, and automated testing.
+A modular 2D tower defense strategy game built with Python and Pygame. Defend a battlefield, purchase and upgrade towers, and survive configured waves in Classic mode, keep defending in Endless mode, or unlock stages and towers in Campaign mode. The project emphasizes configuration-driven mechanics, object-oriented design, and automated testing.
 
 ## Development Status
 
-- Version: 1.5.0
-- Milestone: Phase 7.1 — Architecture Refactoring (v2.0.0 development)
-- Status: Unreleased development work based on v1.5.0. The package and Windows build metadata remain at 1.5.0 until the final v2.0.0 release milestone. Do not tag or publish intermediate development builds.
+- Version: 2.0.0
+- Milestone: Phase 7.10 — Final testing and v2.0.0 release preparation
+- Status: v2.0.0 release source. Publication is pending completion of the release checklist and GitHub release review; see the Releases page for availability.
 
 ## Features
+
+- Schema-2 player-document storage, lazy backward-compatible migration, checksum validation, protected legacy originals, rolling backups and explicit recovery tooling.
+
+- Adaptive ordered spatial queries, cached static battlefield terrain, single-target projectile fast path, optional frame diagnostics, repeatable benchmarks and read-only balance reporting.
+
+- In-game custom wave editor: ordered enemy groups, adjustable spawn intervals, wave duplication, import/export and preview of enemy counts and spawn duration.
+
+- Custom battlefields with up to four independent enemy routes, round-robin spawning, route-aware targeting, and multi-route editing.
+
+- Four deterministic late-wave enemy abilities: Guard shields, Tank slow resistance, Healer self-regeneration and Boss enrage.
+
+- Fourteen optional endgame tower specializations: two mutually exclusive upgrade paths per tower, with hover previews, persistent checkpoint state and tracked upgrade spending.
+
+- Resizable window, aspect-ratio-preserving fullscreen and selectable window resolutions.
+- Resolution-independent input for gameplay, menus, the map editor and statistics dashboard, with persistent display preferences.
+
+- Refreshed original pixel artwork for meadow and dirt terrain, route endpoints, all seven tower bases and turrets, and all six enemy types.
+- Cached route shoulders, translucent contact shadows and three-state button styling shared by the battlefield and standard menus.
 
 - Seventeen persistent achievements, lifetime and per-tower statistics, and paged custom-map records.
 
@@ -25,8 +43,8 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 - Mouse-based purchasing, placement validation and range previews.
 - Five selectable targeting priorities and homing projectiles.
 - Splash damage, slowing, chain damage and long-range attacks.
-- Three tower levels, upgrade costs and partial refunds when selling.
-- Gold rewards, player lives, ten configurable Classic waves and generated Endless waves.
+- Three tower levels, optional level-three specializations, upgrade costs and partial refunds when selling.
+- Gold rewards, player lives, ten default Classic waves, optional custom Classic waves and generated Endless waves.
 - Victory and defeat conditions.
 - GitHub Actions, Ruff, Pytest, coverage reporting and Dependabot.
 
@@ -41,13 +59,33 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 - Original sound effects, looping menu and battle music, result jingles and persistent volume controls.
 - Single-slot checkpoints, automatic saves, persistent preferences and per-level records.
 
+## Graphical Overhaul (Phase 7.2)
+
+Phase 7.2 replaces the existing 30 gameplay PNGs in place, preserving their names and native dimensions (40×40 terrain/tower art and 32×32 enemies). The application icon and audio files are unchanged. The original muted meadow, packed-earth route and metal turret artwork uses distinct accent colors and silhouettes to make unit classes easier to identify.
+
+Exposed road edges are shaded; connected road tiles remain open, including the map entry and exit. Towers and enemies receive cached translucent contact shadows. Turret rotation, recoil, walking bob, existing health bars, range indicators and combat effects are retained. If sprites cannot load, the existing geometric entity fallback and map colors are still available.
+
+Buttons using the shared `Game.draw_button` API have distinct normal, selected and disabled colors. Button coordinates, labels, keyboard shortcuts, menu navigation and click handling are unchanged. Long text is clipped to its button instead of overflowing. The custom map editor and statistics screen retain their own existing layouts, which now scale with the rest of the game in Phase 7.3. No new save fields, dependencies, tower or enemy types, or gameplay balance changes are introduced.
+
+## Responsive UI and Display Settings (Phase 7.3)
+
+The game renders to a fixed logical 1280×720 canvas. The display controller scales that canvas to the largest centered viewport that fits the actual window while preserving its 16:9 aspect ratio. Non-16:9 windows have black bars; clicks in those bars are ignored. The battlefield remains 26×16 tiles and all positions, tower ranges, paths, HUD layout and simulation rules remain in logical coordinates. This is whole-frame scaling, not independent widget reflow or higher-resolution sprite artwork.
+
+From **Settings**, click **Display** to toggle between Windowed and Fullscreen, or click **Resolution** to cycle window sizes. F11 and F10 provide the same actions on any screen. Fullscreen uses the desktop display mode. Switching back restores the remembered window size; using F10 in fullscreen returns to windowed mode. Drag the window edges to choose a custom size. Window-size presets are 960×540, 1280×720, 1600×900 and 1920×1080; oversized requests are fitted to the primary desktop and duplicates are removed. The Settings menu uses compact button spacing to accommodate the additional controls.
+
+Mouse events and hover positions are converted from physical window coordinates to logical game coordinates. Existing handlers receive the same coordinate system they used before Phase 7.3. The renderer presents the battlefield, editor and statistics dashboard through the same display controller.
+
+Phase 7.3 added an optional `display` object containing `window_size` and `fullscreen`. Older or invalid display preferences fall back to defaults. Windowed dimensions are saved on normal exit or when settings are saved. If a requested display mode is rejected by SDL, the controller attempts to restore the previous mode and indicates the failure in Settings. The headless dummy display driver intentionally ignores saved fullscreen preferences for smoke tests. No checkpoint schema change or new dependency is required.
+
+Small windows scale text down, and some desktop configurations may cap the available window sizes. Native multi-monitor placement, independent HUD reflow and high-resolution sprites are outside this milestone. Test fullscreen and window resizing on real Windows hardware before merging.
+
 ## Achievements and Statistics
 
 Select **Statistics / Achievements** from the main menu. Use Previous/Next, Left/Right arrow keys, or Escape to return to the main menu. Pages show lifetime counters, statistics for each of the seven tower types, achievement progress, and custom-map records (including difficulty, mode, best waves, kills, winning gold and a short map revision identifier). The original Records screen continues to show built-in maps.
 
 Statistics are recorded during play and included in successful wave-boundary checkpoints. Lifetime totals are committed only when a run ends in victory or defeat. Leaving or restarting an unfinished run does not add it to lifetime totals; continuing restores the saved counters. Damage measures actual enemy health removed by projectiles after armor and overkill, including splash and chain hits. Shots count fired projectiles, not hits. Gold earned includes kill rewards, wave bonuses and tower sale refunds; gold spent includes successful purchases and upgrades. Starting gold is not earned gold. Totals count all game modes, including custom maps. There is no global leaderboard or anti-cheat system.
 
-The new `statistics.json` file uses the existing atomic storage mechanism and schema version 1. Completed v1.5.0 run IDs are retained to prevent aggregating the same run twice; the ID ledger grows with completed runs. This file is separate from the existing records file: if statistics saving fails, the previous checkpoint is retained and a message is shown. If statistics.json is unreadable, it is not automatically overwritten; back it up and repair it or deliberately reset it. Back up the entire local save directory when upgrading. Existing checkpoints without statistics fields restore normally with fresh counters. Historical cumulative counts cannot be reconstructed from best scores, so they are not backfilled. Existing built-in Endless and Campaign records and saved custom maps can unlock relevant achievements when the dashboard is opened. Once an achievement is saved it remains unlocked even if a qualifying custom map is removed.
+The `statistics.json` file originally used schema version 1; Phase 7.9 migrates it to schema 2 using the shared atomic storage mechanism. Completed v1.5.0 run IDs are retained to prevent aggregating the same run twice; the ID ledger grows with completed runs. This file is separate from the existing records file: if statistics saving fails, the previous checkpoint is retained and a message is shown. If statistics.json is unreadable, it is not automatically overwritten; back it up and repair it or deliberately reset it. Back up the entire local save directory when upgrading. Existing checkpoints without statistics fields restore normally with fresh counters. Historical cumulative counts cannot be reconstructed from best scores, so they are not backfilled. Existing built-in Endless and Campaign records and saved custom maps can unlock relevant achievements when the dashboard is opened. Once an achievement is saved it remains unlocked even if a qualifying custom map is removed.
 
 | Achievement | Requirement |
 |---|---|
@@ -73,9 +111,9 @@ New achievement notices appear on the result screen, in the editor after saving/
 
 ## Custom Map Editor
 
-Open **Map Editor** from the main menu. Click a tile on the left edge, then successive waypoints in the same row or column, finishing on the right edge. Grass fills all unused tiles. Right-click or use Undo waypoint to remove the latest point. Clear route removes all waypoints. Rename accepts text input (Enter or Escape finishes editing). Gold and Lives buttons cycle starting resources. Difficulty cycles through Easy, Normal, Hard and Expert. Save map validates and saves the design; Next saved map cycles through the local library. Play Classic and Play Endless save the design and start a normal single-slot run, replacing any previous checkpoint. Escape or Main menu returns to the menu; unsaved drafts are retained only for the current application session.
+Open **Map Editor** from the main menu. Click a tile on the left edge, then successive waypoints in the same row or column, finishing on the right edge. Grass fills all unused tiles. Right-click or use Undo waypoint to remove the latest point. Clear route removes all waypoints on the active route. Press N to add a route, Tab to switch routes, and Delete to remove the active route (clears it if only one remains). Rename accepts text input (Enter or Escape finishes editing). Gold and Lives buttons cycle starting resources. Difficulty cycles through Easy, Normal, Hard and Expert. Save map validates and saves the design; Next saved map cycles through the local library. Play Classic and Play Endless save the design and start a normal single-slot run, replacing any previous checkpoint. Escape or Main menu returns to the menu; unsaved drafts are retained only for the current application session.
 
-Maps are 26 by 16 tiles with 40-pixel tiles. Routes must be continuous orthogonal segments, with no repeated or crossing tiles. Names contain 1–32 printable characters, starting gold is 50–10,000 and starting lives are 2–100 before difficulty multipliers. Validation occurs on save, import and checkpoint restoration. Classic custom maps use the original ten-wave configuration; Endless uses dynamic waves. Campaign is reserved for built-in stages.
+Maps are 26 by 16 tiles with 40-pixel tiles. Each map supports one to four routes. Each route must start on the left edge, exit on the right edge, and consist of continuous orthogonal segments. Routes cannot repeat, cross or share tiles. Names contain 1–32 printable characters, starting gold is 50–10,000 and starting lives are 2–100 before difficulty multipliers. Validation occurs on save, import and checkpoint restoration. Classic custom maps use the original ten-wave configuration by default or optional embedded custom waves; Endless uses dynamic waves. Campaign is reserved for built-in stages.
 
 On Windows, custom maps are stored in `%LOCALAPPDATA%\SimpleTowerDefense\custom_maps`. Saved maps have content-derived filenames, so an edited version is saved separately and old checkpoints can still refer to the original. Do not rename or edit saved files in place. To export, copy a JSON file from that folder. To import, place JSON files in `%LOCALAPPDATA%\SimpleTowerDefense\map_imports` and click Import JSON files in the editor. The import button creates the inbox if needed; imported files are left in the inbox and identical maps are deduplicated. Next saved map loads the imported map. On other platforms, these subdirectories are inside the existing save directory. Custom map records are stored independently in records.json and displayed in the Statistics / Achievements dashboard; the original Records screen displays built-in maps only. Removing a custom map file prevents restoration of checkpoints that reference it. Back up the entire save directory to preserve maps and progress.
 
@@ -85,14 +123,65 @@ Example import file:
 {"name":"River Crossing","columns":26,"rows":16,"tile_size":40,"starting_gold":250,"starting_lives":20,"path":[[0,3],[8,3],[8,12],[25,12]]}
 ```
 
+### Multiple enemy paths (Phase 7.6)
+
+The optional JSON field `additional_paths` contains up to three additional waypoint lists. The original `path` remains the primary route. For example:
+
+```json
+{
+  "name": "Twin Crossing",
+  "columns": 26,
+  "rows": 16,
+  "tile_size": 40,
+  "starting_gold": 250,
+  "starting_lives": 20,
+  "path": [[0, 3], [8, 3], [8, 6], [25, 6]],
+  "additional_paths": [
+    [[0, 12], [16, 12], [16, 9], [25, 9]]
+  ]
+}
+```
+
+A ready-to-import copy lives in `examples/Twin_Crossing.json`. Copy it into the import inbox and load it using Next saved map. In the editor, inactive routes are muted while the active route uses the primary editing colors. All routes display spawn and exit markers in gameplay and block tower placement.
+
+Each wave starts its route rotation at the primary route. Enemies spawn in configured order, assigned round-robin to routes. Wave sizes, intervals, rewards and resources are unchanged. First and Last targeting use the remaining physical route distance rather than waypoint index; other targeting priorities are unchanged. Classic defaults, Endless and the five original built-in maps retain their existing wave definitions; custom Classic maps can optionally define waves in Phase 7.7. Campaign remains limited to built-in maps.
+
+Legacy single-route JSON, content identifiers and checkpoints are retained. Additional routes are included in the custom map content identifier; editing them creates a new map, not an overwrite. No checkpoint schema change is required. Back up your saves before moving between releases; older releases do not support multiple routes.
+
+### Custom Wave Editor (Phase 7.7)
+
+From Map Editor, click **W: Wave editor** or press W when not renaming. The modal opens on the same logical canvas. Switch between the original Classic wave sequence and a custom sequence. New custom waves start with five Grunts at a 0.75-second interval; Copy original waves copies the existing ten-wave definition for editing. Add, duplicate, navigate and remove waves; add, remove, reorder and change enemy groups. Click a group or use Previous/Next, choose the enemy type and adjust the count. Adjust the spawn interval in 0.1-second steps. Apply and return updates the current map draft; Cancel or Escape discards changes made within this modal. Save map persists the draft as a content-addressed map. Play Classic saves the map and starts a run.
+
+Each wave supports 1–12 ordered groups and 1–250 total enemies. A custom sequence contains 1–30 waves, with an interval of 0.1–10 seconds per wave. All six existing enemy types are supported: Grunt, Runner, Tank, Healer, Boss and Guard. Validation rejects invalid types, nonfinite intervals, noninteger counts, empty sequences and oversized files. Group order defines the queue; multiple routes still receive enemies round-robin across groups. Difficulty modifiers, normal rewards and enemy ability unlock thresholds remain in effect. Custom waves need not end in a boss. Preview shows the total enemies, selected-wave count and nominal first-to-last spawn span before difficulty scaling; it is not a difficulty prediction.
+
+The map's optional `waves` field is an array using the existing wave configuration structure:
+
+```json
+"waves": [
+  {"interval": 1.2, "groups": [{"enemy": "grunt", "count": 8}]},
+  {"interval": 0.9, "groups": [
+    {"enemy": "runner", "count": 6},
+    {"enemy": "guard", "count": 4}
+  ]},
+  {"interval": 1.0, "groups": [
+    {"enemy": "tank", "count": 4},
+    {"enemy": "boss", "count": 1}
+  ]}
+]
+```
+
+A complete example map is provided in `examples/Twin_Crossing_Challenge.json`. Import it through the existing map import inbox. A standalone array is provided in `examples/waves.json`. Copy the standalone file to `%LOCALAPPDATA%/SimpleTowerDefense/wave_imports/waves.json` on Windows, then choose Import waves.json inside the wave editor. The folder is created when import is attempted. Export waves creates a content-addressed JSON file in `wave_exports` under the existing save directory. Import expects the exact name waves.json; rename an exported copy when reimporting. Exports include the current modal draft, even before Apply.
+
+Custom sequences are used only for Classic custom maps. Endless ignores the embedded sequence and remains generated; Campaign and built-in Classic runs are unchanged. Custom Classic victory occurs after the configured last wave. Checkpoints use the same schema and content-addressed map identifier, with wave bounds validated from the chosen map. Older map identifiers remain unchanged when no waves field exists. Editing waves intentionally creates a separate map identifier and records. Older game versions cannot restore maps with embedded custom waves; back up your data before downgrading. No new dependency or top-level checkpoint field is introduced.
+
 ## Download and Play (Windows x64)
 
-Once published, obtain `Simple_TowerDefense_v1.5.0_Windows_x64.zip` and `SHA256SUMS.txt` from the [GitHub Releases page](https://github.com/BestJustSteve/Simple_TowerDefense/releases). No Python installation is required. Extract the entire ZIP, open the `SimpleTowerDefense` folder, and double-click `SimpleTowerDefense.exe`. Keep `_internal` alongside the executable. The executable is unsigned; Windows may show a reputation warning. Verify the origin and checksum before running.
+Once published, obtain `Simple_TowerDefense_v2.0.0_Windows_x64.zip` and `SHA256SUMS.txt` from the [GitHub Releases page](https://github.com/BestJustSteve/Simple_TowerDefense/releases). No Python installation is required. Extract the entire ZIP, open the `SimpleTowerDefense` folder, and double-click `SimpleTowerDefense.exe`. Keep `_internal` alongside the executable. The executable is unsigned; Windows may show a reputation warning. Verify the origin and checksum before running.
 
 From PowerShell in the download directory:
 
 ```powershell
-Get-FileHash .\Simple_TowerDefense_v1.5.0_Windows_x64.zip -Algorithm SHA256
+Get-FileHash .\Simple_TowerDefense_v2.0.0_Windows_x64.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -131,7 +220,7 @@ python main.py
 
 ## How to Play
 
-Choose New Game, select a mode and battlefield, then choose a difficulty. Normal starts with 250 gold and 20 lives. Select a tower in the sidebar, then click an available grass tile. Green outlines indicate valid placements; red outlines indicate invalid placements or insufficient gold. Right-click to leave construction mode. Select an existing tower to inspect, upgrade or sell it. Start each wave using Space or the Start Wave button. Enemies that escape cost one life; defeated enemies award gold. Complete all ten waves with at least one life remaining to win.
+Choose New Game, select a mode and battlefield, then choose a difficulty. Normal starts with 250 gold and 20 lives. Select a tower in the sidebar, then click an available grass tile. Green outlines indicate valid placements; red outlines indicate invalid placements or insufficient gold. Right-click to leave construction mode. Select an existing tower to inspect, upgrade or sell it. At level 3, the Upgrade button offers two specialization choices; hover to preview the modified statistics. Start each wave using Space or the Start Wave button. Enemies that escape cost one life; defeated enemies award gold. Complete all ten waves with at least one life remaining to win.
 
 ## Campaign Progression
 
@@ -151,7 +240,7 @@ New Game > Campaign opens the campaign map (level selection with locks, ratings 
 
 ## Game Modes
 
-Classic preserves the original ten-wave, map-specific campaign. Endless generates waves on demand on any battlefield and ends when lives run out (a technical wave-number limit of one billion also applies). Bosses appear every fifth wave. Guards unlock at wave 3, Tanks at wave 4, Healers at wave 6, and Runners at wave 2. Enemy health is multiplied by `1 + 0.12 * (wave - 1)` after difficulty scaling. Base spawn interval decreases from 1.5 seconds by 0.045 seconds per wave to a minimum of 0.35 seconds, before difficulty scaling. Enemy counts are capped at 157 per wave for bounded memory use; health continues to increase. Existing wave bonuses apply to both modes. Endless records count completed waves, not the wave where defeat occurred. Classic records retain their original keys; Endless keys append `:Endless`. All three modes share a single checkpoint slot. No balance guarantee is made.
+Built-in Classic preserves the original ten-wave, map-specific encounters; custom Classic maps may use a custom sequence. Endless generates waves on demand on any battlefield and ends when lives run out (a technical wave-number limit of one billion also applies). Bosses appear every fifth wave. Guards unlock at wave 3, Tanks at wave 4, Healers at wave 6, and Runners at wave 2. Enemy health is multiplied by `1 + 0.12 * (wave - 1)` after difficulty scaling. Base spawn interval decreases from 1.5 seconds by 0.045 seconds per wave to a minimum of 0.35 seconds, before difficulty scaling. Enemy counts are capped at 157 per wave for bounded memory use; health continues to increase. Existing wave bonuses apply to both modes. Endless records count completed waves, not the wave where defeat occurred. Classic records retain their original keys; Endless keys append `:Endless`. All three modes share a single checkpoint slot. No balance guarantee is made.
 
 ## Controls
 
@@ -160,31 +249,37 @@ Classic preserves the original ten-wave, map-specific campaign. Endless generate
 | 1–7 | Select Arrow, Cannon, Frost, Lightning, Sniper, Rapid or Mortar |
 | Left mouse | Place a tower, inspect an existing tower or activate a button |
 | Right mouse / C | Clear selection |
-| U | Upgrade selected tower |
+| U | Upgrade selected tower to level 2 or 3 |
+| Y | Choose the selected level-3 tower’s power specialization |
+| H | Choose the selected level-3 tower’s utility specialization |
 | S | Sell selected tower |
 | T | Cycle selected tower targeting priority |
 | Space | Start wave |
 | P / Escape | Pause or resume; return from menus |
 | F | Cycle simulation speed (1x, 2x, 3x) |
+| F10 | Cycle window resolution (returns to windowed mode) |
+| F11 | Toggle fullscreen |
+| Drag window edge | Resize the window |
 | Window close / Main menu Quit | Exit |
 
 ## Menus and Settings
 
-New Game opens mode selection; Continue restores the last checkpoint. Pause freezes simulation and allows resume, restart (with confirmation), settings or return to the main menu (ending the current run). The result screen offers replay, level selection and the main menu. Settings can toggle FPS display, master volume, music volume, effects volume and mute across application sessions. Speed resets to 1x when starting or restarting a level.
+New Game opens mode selection; Continue restores the last checkpoint. Pause freezes simulation and allows resume, restart (with confirmation), settings or return to the main menu (ending the current run). The result screen offers replay, level selection and the main menu. Settings can toggle FPS display, master volume, music volume, effects volume, mute, display mode and window resolution across application sessions. Speed resets to 1x when starting or restarting a level.
 
 ## Saves and Progression
 
-New Game opens mode selection, followed by the level selection menu. Choosing a mode, battlefield and difficulty or confirming a restart replaces the single checkpoint. The game automatically saves at the beginning of a new run and after each non-final completed wave. Pause and choose Save Checkpoint between waves to preserve recent construction, upgrades and sales. Continue restores the map, gold, lives, next wave, kill count and tower types, locations, levels and targeting priorities, plus difficulty and game mode. Older checkpoints default to Classic. Simulation speed resets to 1x. Active waves cannot be saved; exiting during combat resumes from the previous checkpoint. Completed or failed runs clear the checkpoint and update per-level records. Normal-mode victories are marked in level selection. Records lists all four difficulties separately and includes a Classic/Endless/Campaign selector.
+New Game opens mode selection, followed by the level selection menu. Choosing a mode, battlefield and difficulty or confirming a restart replaces the single checkpoint. The game automatically saves at the beginning of a new run and after each non-final completed wave. Pause and choose Save Checkpoint between waves to preserve recent construction, upgrades and sales. Continue restores the map, gold, lives, next wave, kill count and tower types, locations, levels, targeting priorities and optional specializations, plus difficulty and game mode. Older checkpoints default to Classic. Simulation speed resets to 1x. Active waves cannot be saved; exiting during combat resumes from the previous checkpoint. Completed or failed runs clear the checkpoint and update per-level records. Normal-mode victories are marked in level selection. Records lists all four difficulties separately and includes a Classic/Endless/Campaign selector.
 
-Records track best completed wave count, kills and remaining gold on victory; these are independent bests, not a single combined score. Preferences store FPS visibility, master/music/effects volume and mute. Preferences save when changed in the settings menu and at normal exit.
+Records track best completed wave count, kills and remaining gold on victory; these are independent bests, not a single combined score. Preferences store FPS visibility, master/music/effects volume, mute and optional display mode/window size. Preferences save when changed in the settings menu and at normal exit.
 
-On Windows, files live in `%LOCALAPPDATA%\SimpleTowerDefense`; on Linux, `$XDG_DATA_HOME/SimpleTowerDefense` or `~/.local/share/SimpleTowerDefense`. Set `SIMPLE_TOWER_DEFENSE_SAVE_DIR` to override the location. Files are `checkpoint.json`, `preferences.json`, `records.json` and `statistics.json`. They use schema version 1 and atomic file replacement. Invalid checkpoints are rejected without replacing the live battlefield. Saves are not stored in Git. There is no cloud synchronization or mid-wave serialization.
+On Windows, files live in `%LOCALAPPDATA%\SimpleTowerDefense`; on Linux, `$XDG_DATA_HOME/SimpleTowerDefense` or `~/.local/share/SimpleTowerDefense`. Set `SIMPLE_TOWER_DEFENSE_SAVE_DIR` to override the location. Files are `checkpoint.json`, `preferences.json`, `records.json` and `statistics.json`. Phase 7.9 reads schema-1 saves and writes schema-2 checksummed envelopes using atomic file replacement. Invalid checkpoints are rejected without replacing the live battlefield. Saves are not stored in Git. There is no cloud synchronization or mid-wave serialization.
 
 ## Default Configuration
 
 | Setting | Value |
 |---|---|
-| Resolution | 1280 × 720 |
+| Logical resolution | 1280 × 720 |
+| Display | Resizable window; 16:9 viewport; desktop fullscreen |
 | Target FPS | 60 |
 | Grid | 26 × 16 |
 | Tile size | 40 pixels |
@@ -215,6 +310,26 @@ Tower upgrades are calculated from base statistics rather than compounded.
 
 Damage rounds to the nearest integer, with halves rounded up. Selling returns 70% of total investment, rounded down. Special effect radii and durations do not increase with upgrades.
 
+### Tower specializations (Phase 7.4)
+
+After upgrading a tower to level 3, select one of two permanent specialization branches. Both cost 75% of the base purchase price, rounded up. Choosing a branch keeps the tower at level 3, adds the cost to total investment, and applies the specialization multipliers below to standard level-3 damage, range and cooldown. Hover over either button to preview the actual resulting stats; click the button or use Y (power) or H (utility). A tower cannot specialize twice or change branches without selling and rebuilding.
+
+| Tower | Power branch (Y) | Utility branch (H) | Cost |
+|---|---|---|---:|
+| Arrow | Marksman: +35% damage, +10% range | Volley: +5% damage, −20% cooldown | 38 |
+| Cannon | Siege: +40% damage | Barrage: +5% damage, −20% cooldown | 75 |
+| Frost | Shatter: +35% damage | Reach: +25% range, −10% cooldown | 113 |
+| Lightning | Surge: +30% damage | Conduit: +15% range, −15% cooldown | 150 |
+| Sniper | Deadeye: +30% damage | Watch: +25% range, −10% cooldown | 188 |
+| Rapid | Heavy: +30% damage | Overdrive: −22% cooldown | 94 |
+| Mortar | Bombard: +35% damage | Battery: +15% range, −15% cooldown | 169 |
+
+All percentages are relative to standard level-3 values, not additive with base-level percentages. Shorter cooldown means faster firing; an already-running cooldown is not reset when specializing. Damage, targeting range and firing interval use the new values in combat. Existing projectile effects, armor, splash radius, chain distance, slowing amount and duration remain unchanged. No new tower slots or types are introduced, and Campaign tower unlock requirements are unchanged.
+
+Specializing counts as one successful upgrade and adds its price to gold spent and tower investment. The 70% sale refund includes the specialization purchase. Checkpoints add an optional `specialization` value (`null`, `"power"`, or `"utility"`) to each tower entry. Legacy saves omit the field and load unspecialized; invalid branches and specializations on towers below level 3 are rejected. Restoring a specialized tower rebuilds investment without spending gold again or duplicating counters. Back up the entire save directory before downgrading: older versions may ignore this new optional field and restore a tower without its specialization or correct refund value.
+
+The initial specialization balance is a development proposal and requires extended Classic, Endless and Campaign playtesting. Support auras, critical hits, new status effects and additional tower archetypes are not included in Phase 7.4.
+
 ## Enemies
 
 | Type | HP | Speed (px/s) | Reward | Ability |
@@ -226,6 +341,23 @@ Damage rounds to the nearest integer, with halves rounded up. Selling returns 70
 | Boss | 1500 | 45 | 150 | 35% armor |
 | Guard | 220 | 95 | 24 | 20% armor |
 
+### Advanced enemy abilities (Phase 7.5)
+
+Existing enemies receive additional abilities at specific wave thresholds in Classic, Endless and Campaign, including custom-map Classic and Endless runs. Abilities are based on the current wave number, not the map or difficulty. Wave composition, base enemy stats, rewards, sprite names and spawn intervals are unchanged. Ability profiles are applied after difficulty and Endless health scaling.
+
+| Enemy | Unlock wave | Ability | Visual indicator |
+|---|---:|---|---|
+| Guard | 5 | Non-recharging energy shield equal to 20% of scaled maximum HP, rounded up | Blue strip above HP while shield remains |
+| Tank | 6 | 50% resistance to slow strength; duration unchanged | Small cyan dot near HP |
+| Healer | 7 | Regenerates 2% of scaled maximum HP per second after 2 seconds without being hit | Green dot, muted during delay |
+| Boss | 10 | 25% extra movement speed at or below 40% HP | Orange ring while enraged |
+
+An ability applies only if that enemy is actually part of a wave. Earlier occurrences of the same enemy retain the original mechanics. Grunts and Runners have no added ability.
+
+Armor is applied first, then the shield absorbs the reduced damage, and only overflow reduces health. Shield loss is not counted as HP damage by statistics, does not block slow effects, and cannot be regenerated or restored by ally healing. Tank resistance transforms a 45% slow into a 22.5% slow; the original duration still applies. Regeneration resets its two-second delay after positive damage and cannot resurrect dead enemies or overfill HP. Healers continue their existing ally-healing ability as well. Boss enrage is threshold-based, not permanent: healing above 40% HP restores normal speed; existing slows still apply to the modified speed.
+
+Each enemy owns independent mutable ability state. No active-wave serialization is added: the abilities and their initial state are recreated deterministically on spawning after restoring an existing wave-boundary checkpoint. Existing checkpoint and preference schemas, kills, rewards, achievements, wave definitions and tower specialization fields are preserved. Direct construction of an Enemy without an ability profile retains the original behavior. The additional enemy difficulty is a balancing proposal; test extended sessions before release.
+
 ## Difficulty and Targeting
 
 | Mode | Starting gold | Lives | Enemy HP | Enemy speed | Spawn interval | Wave bonus |
@@ -236,10 +368,10 @@ Damage rounds to the nearest integer, with halves rounded up. Selling returns 70
 | Expert | 200 | 10 | 150% | 120% | 80% | 10 |
 
 Bonuses are awarded once per successfully completed wave, including the final wave.
-Select a built tower and press T to cycle First, Last, Closest, Strongest and Weakest.
+Select a built tower and press T to cycle First, Last, Closest, Strongest and Weakest. First targets the eligible enemy with the shortest remaining route distance; Last targets the longest.
 Strongest and Weakest refer to current health. All modes exclude dead, escaped and out-of-range enemies.
 
-The First Stand and Crossroads use the original ten waves. Serpentine adds runners starting at wave 3; Citadel adds tanks starting at wave 3. Switchback adds Guards from wave 3 (one in wave 3, increasing to eight in wave 10). All retain the final boss. All maps are available immediately in Classic and Endless. Campaign unlocks them sequentially. Records are separated by map and difficulty; older records are treated as Normal. Older checkpoints default to Normal difficulty and First targeting. Settings and checkpoint format remain schema 1.
+The First Stand and Crossroads use the original ten waves. Serpentine adds runners starting at wave 3; Citadel adds tanks starting at wave 3. Switchback adds Guards from wave 3 (one in wave 3, increasing to eight in wave 10). All retain the final boss. All maps are available immediately in Classic and Endless. Campaign unlocks them sequentially. Records are separated by map and difficulty; older records are treated as Normal. Older checkpoints default to Normal difficulty and First targeting. Settings and checkpoint gameplay fields remain compatible with schema-1 data; Phase 7.9 writes schema-2 envelopes.
 
 ## Wave Definitions (Original Maps)
 
@@ -256,20 +388,66 @@ The First Stand and Crossroads use the original ten waves. Serpentine adds runne
 | 9 | 18 | 15 | 8 | 4 | 0 |
 | 10 | 20 | 15 | 10 | 5 | 1 |
 
-## Architecture (Phase 7.1)
+## Architecture (Phases 7.1–7.5)
 
 `Game` remains the application facade and owner of the current session state. Its existing callable methods are inherited from three narrowly scoped mixins rather than duplicated or rewritten. This is an incremental extraction, not a fully independent simulation engine: the mixins still use the shared `Game` state and are not intended to be instantiated on their own.
 
 | Module | Responsibility |
 |---|---|
 | `game.py` | Initialization, session reset, event dispatch, checkpoint coordination, result recording and main loop |
-| `systems/combat.py` | Wave start, enemy/tower/projectile updates, enemy resolution and wave completion |
-| `systems/tower_actions.py` | Selection, unlock restrictions, construction, upgrades and selling |
+| `systems/combat.py` | Wave start, enemy-ability assignment, combat updates, enemy resolution and wave completion |
+| `core/enemy_abilities.py` | Immutable ability profiles and per-enemy defensive state |
+| `systems/tower_actions.py` | Selection, unlock restrictions, construction, upgrades, specializations and selling |
+| `core/specializations.py` | Immutable tower specialization profiles |
 | `ui/battlefield_renderer.py` | HUD, sidebar, placement preview and frame rendering |
-| `core/persistence.py` | Existing save, restore and record logic (unchanged) |
-| `ui/menu.py` | Existing navigation and menu rendering (unchanged) |
+| `ui/sprites.py` | Cached terrain art, route shoulders, sprite rotation and contact shadows |
+| `ui/battlefield_style.py` | Shared visual button states and clipping |
+| `ui/display.py` | Window mode, viewport calculation, input mapping and frame presentation |
+| `core/persistence.py` | Save, restore and record logic, including optional tower specialization |
+| `ui/menu.py` | Navigation, menu rendering and display controls |
 
-The simulation sequence remains effects → enemies → towers → projectiles → enemy resolution → wave resolution. Results, statistics and checkpoint cleanup remain coordinated by `Game`. No changes are intended to gameplay, resource paths, save schemas, graphics, audio, balance or previously corrected lightning and custom-map behavior. Existing tests remain regression requirements.
+The simulation sequence remains effects → enemies → towers → projectiles → enemy resolution → wave resolution. Results, statistics and checkpoint cleanup remain coordinated by `Game`. Phases 7.1–7.3 preserve gameplay rules. Phase 7.4 introduces optional paid tower specialization profiles and checkpoint fields. Phase 7.5 assigns late-wave enemy abilities after scaling without altering wave counts, base configurations, checkpoint schemas, or resources. Phase 7.6 extends map geometry and the custom editor to independent routes, distributes spawn queues deterministically and compares remaining route distance for targeting. Phase 7.7 adds bounded custom wave validation, modal editing, map-linked persistence and a shared loader for runtime and checkpoint validation. Phase 7.8 improves candidate selection, direct-hit processing and static rendering, adds bounded diagnostics, and audits balance without changing numeric tuning. Phase 7.9 adds schema-2 document encoding, protected lazy migration, atomic backups, explicit recovery and storage validation without changing gameplay values or map identifiers. Existing tests remain regression requirements.
+
+## Performance Optimization and Balance Review (Phase 7.8)
+
+Enemy targeting and healing use a local broad-phase spatial grid of 80-pixel cells for sufficiently large workloads (at least 32 enemies and two consumers). Each index is built after enemy movement and only lives for the respective combat stage. Queries return an ordered superset of possible targets; existing exact range, alive/exit, priority and tie-breaking checks remain unchanged. Small workloads and very broad queries fall back to linear scanning. Single-target projectiles no longer scan unrelated enemies after applying direct damage and slow effects; multi-target impact, chain behavior and visual hits remain on the existing path.
+
+The static battlefield is composed once per loaded GameMap and logical canvas format. The cache retains just one full logical background, with original missing-art fallbacks. HUD, effects, towers, enemies, projectiles, menus and placement previews remain dynamic. Loading a new battlefield invalidates the cache by board identity, and display resizing retains the fixed logical canvas. Existing effects already have a 400-item cap; no visual limits or simulation rules are changed.
+
+Press **F3 while playing** to toggle diagnostics. It shows FPS, mean and p95 update/render time, active and pending enemies, towers, projectiles, effects and sample count. Up to 120 measured playing frames are retained in memory; toggling clears the window. Update time includes all simulation steps at the chosen speed; render time includes drawing and presentation. Clock throttling and event processing are excluded, so the timings are not total frame duration. The overlay displays the previous samples, is off by default and is not persisted.
+
+### Repeatable performance and balance tools
+
+```powershell
+python tools/benchmark_combat.py --enemies 250 --towers 100 --iterations 100
+python tools/benchmark_combat.py --enemies 250 --towers 100 --iterations 100 --layout clustered
+python tools/balance_report.py --waves 1 10 25 50 100
+```
+
+The deterministic benchmark compares full scanning with the adaptive index, asserts matching target results and reports candidate counts and mean/p95 timings including index construction. It is a synthetic targeting workload and has no machine-dependent pass/fail timing threshold. The balance report reads actual tower configurations and calculates nominal single-target DPS, DPS per 100 invested gold, range and cooldown for base, upgraded and specialized builds. It also summarizes Normal Endless health, initial shield HP, spawn interval and enemy counts. These metrics omit important gameplay factors such as armor, range coverage, healing, splash, chain and slow effects. No numerical balance values are changed without playtest evidence.
+
+Import `examples/Four_Lane_Stress_Test.json` through the existing map import inbox to test four independent routes and three 250-enemy custom Classic waves with rapid spawning. Test original maps, later Endless waves, tower specializations, custom maps, 1x/3x speed and real fullscreen performance. See [Performance baseline and playtest matrix](docs/PERFORMANCE_BASELINE.md) for the measured synthetic baseline and comparison methodology. Local Pygame gameplay and packaged testing remain necessary; no real-world FPS gain is promised.
+
+## Save Migrations and Compatibility (Phase 7.9)
+
+The four player documents (checkpoint, preferences, records and statistics) support legacy flat schema-1 JSON and new schema-2 envelopes. A new envelope stores the schema number, document kind, original gameplay payload and a SHA-256 checksum of canonical JSON. The public Store API still returns flat dictionaries. Reads do not modify legacy data. The first successful write or an explicit migration creates a byte-for-byte legacy original before replacing the live file with schema 2. Unknown legacy payload fields are preserved by migration; existing game-specific defaults and validators still govern actual gameplay restoration. No historical counters are invented.
+
+Malformed documents, duplicate JSON keys, nonfinite numbers, invalid schemas, incorrect kinds and checksum mismatches are rejected. Documents above 64 MiB require manual handling. Unsupported and unreadable live files are protected from normal writes and clears, preventing default state from silently overwriting them. Checksums detect accidental corruption, not authenticity. Legacy files have no embedded integrity hash, and storage validation does not guarantee semantic checkpoint validity.
+
+Backups in the save directory include exact content-derived schema-1 originals, one rolling previous valid file per document, and content-derived archives of live data displaced during explicit recovery. Backup creation must succeed before live replacement. File replacement is atomic per document; multi-file migrations are not transactions. Exit all game instances before managing saves.
+
+```powershell
+python tools/manage_saves.py status
+python tools/manage_saves.py migrate
+python tools/manage_saves.py backups checkpoint
+python tools/manage_saves.py recover checkpoint checkpoint-previous.json --confirm
+```
+
+Use `--directory PATH` before a subcommand to work with an isolated directory. An explicit migration preflights selected documents before writing. Recovery validates the named backup, archives replaced live data, and restores the exact bytes only after confirmation. There is no automatic fallback to stale checkpoints. The rolling checkpoint backup may refer to a previously completed or replaced run. Recover only intentionally and prefer full directory backups for consistent multi-file restoration.
+
+The included `examples/legacy_saves` directory contains four synthetic schema-1 documents and one legacy custom map for verification. Custom map and wave JSON formats and content identifiers are unchanged. The status tool checks custom map identities without rewriting their data. See [Save migrations and recovery](docs/SAVE_MIGRATIONS.md) for fixture testing, backup procedures and recovery instructions.
+
+**Downgrade warning:** releases that only understand schema 1 cannot read schema-2 live data. Back up the entire save directory before upgrading and use an untouched pre-upgrade copy in a separate directory when running older releases. Do not reuse schema-2 live saves with old executables.
 
 ## Project Structure
 
@@ -297,12 +475,17 @@ Simple_TowerDefense/
 │   └── waves_level_05.json
 ├── src/simple_tower_defense/
 │   ├── core/
+│   │   ├── save_migrations.py
+│   │   ├── save_store.py
+│   │   ├── custom_waves.py
 │   │   ├── difficulty.py
 │   │   ├── persistence.py
 │   │   ├── endless.py
 │   │   ├── campaign.py
 │   │   ├── custom_maps.py
 │   │   ├── statistics.py
+│   │   ├── specializations.py
+│   │   ├── enemy_abilities.py
 │   │   ├── game_map.py
 │   │   ├── tower_config.py
 │   │   └── wave_config.py
@@ -316,6 +499,9 @@ Simple_TowerDefense/
 │   │   ├── placement.py
 │   │   └── spawner.py
 │   ├── ui/
+│   │   ├── wave_editor.py
+│   │   ├── display.py
+│   │   ├── battlefield_style.py
 │   │   ├── battlefield_renderer.py
 │   │   ├── menu.py
 │   │   ├── editor.py
@@ -338,8 +524,26 @@ Simple_TowerDefense/
 │   ├── test_content_expansion.py
 │   ├── test_statistics.py
 │   ├── test_statistics_integration.py
-│   └── test_game_architecture.py (plus existing test modules)
+│   ├── test_game_architecture.py
+│   ├── test_battlefield_visuals.py
+│   ├── test_display.py
+│   ├── test_specializations.py
+│   ├── test_enemy_abilities.py
+│   ├── test_enemy_abilities_integration.py
+│   ├── test_multi_routes.py
+│   ├── test_multi_routes_integration.py
+│   ├── test_custom_waves.py
+│   ├── test_custom_waves_integration.py
+│   ├── test_performance.py
+│   ├── test_performance_integration.py
+│   ├── test_save_migrations.py
+│   ├── test_save_migration_integration.py
+│   └── test_release_verification.py (plus existing test modules)
 ├── tools/
+│   ├── verify_release.py
+│   ├── manage_saves.py
+│   ├── benchmark_combat.py
+│   ├── balance_report.py
 │   ├── build_release.py
 │   ├── release_launcher.py
 │   └── version_info.txt
@@ -387,7 +591,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Expected total: 158 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Twenty-six Phase 7.8 cases cover ordered spatial queries, adaptive thresholds, bounded metrics, targeting parity, healing parity, direct and multi-target impacts, terrain cache invalidation and diagnostics. Twenty-seven Phase 7.9 cases cover schema migration, exact backups, checksums, corrupted/future documents, write failures, explicit recovery, preferences, statistics and custom-map checkpoint compatibility. Five Phase 7.10 release-verification cases cover metadata alignment, archive structure, checksum mismatch, missing release notes and invalid manifest filenames. Expected total: 315 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -403,20 +607,22 @@ python -m pip check
 python -m ruff check .
 python -m ruff format . --check
 python -m pytest -v
+python tools/verify_release.py
 python tools/build_release.py
+python tools/verify_release.py --artifacts
 ```
 
-PyInstaller 6.22.3 creates a one-directory application with a windowed launcher, icon and Windows version metadata. The build bundles assets and data, launches the frozen application from a temporary working directory with isolated save storage, loads and renders all five maps, decodes PNG/WAV resources and checks checkpoint save/restore, including Endless, Campaign and custom maps, and verifies statistics checkpoint persistence and dashboard rendering. A successful smoke test produces the release ZIP and SHA-256 checksum in `release/`. Intermediate files are under `build/release/`; these directories are ignored by Git. The smoke test does not replace interactive gameplay, real audio hardware or clean-machine testing.
+PyInstaller 6.22.3 creates a one-directory application with a windowed launcher, icon and Windows version metadata. The build bundles assets and data, launches the frozen application from a temporary working directory with isolated save storage, loads and renders all five maps, decodes PNG/WAV resources and checks checkpoint save/restore, including Endless, Campaign and custom maps, and verifies statistics checkpoint persistence and dashboard rendering. The v2.0.0 smoke test also exercises a two-route custom Classic map with custom waves, exact schema-1 checkpoint preservation and migration, schema-2 restoration, and alternating route spawns. A successful smoke test produces the release ZIP and SHA-256 checksum in `release/`. Intermediate files are under `build/release/`; these directories are ignored by Git. The smoke test does not replace interactive gameplay, real audio hardware or clean-machine testing.
 
-The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v1.5.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
+The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v2.0.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
 
-The preceding workflow and release metadata still describe v1.5.0. For Phase 7.1, local builds are development-only smoke tests. Do not recreate the v1.5.0 tag or create a v2.0.0 tag until the final release preparation milestone updates all version metadata and validates the complete product.
+Release verification checks the package, application, Windows version information, release workflow, README and release notes. Artifact verification checks the SHA-256 manifest, ZIP integrity and expected bundle paths; it does not authenticate the publisher or replace executable testing. Complete [the release checklist](docs/RELEASE_CHECKLIST.md) before tagging or publishing. Do not recreate the v1.5.0 tag.
 
-The build uses PyInstaller's frozen resource directory for read-only assets and the existing user data directory for saves. No changes to the checkpoint schema are required. See `RELEASE_NOTES.md` and `THIRD_PARTY_NOTICES.md`.
+The build uses PyInstaller's frozen resource directory for read-only assets and the existing user data directory for saves. Phase 7.9 recognizes legacy schema-1 and current schema-2 player documents. See `RELEASE_NOTES.md` and `THIRD_PARTY_NOTICES.md`.
 
 ## Development Workflow
 
-For the v2.0.0 development cycle, use `development/v2.0.0` as an integration branch based on the published v1.5.0 baseline. Create short-lived feature branches from it; validate locally, commit and push, open a pull request targeting the integration branch, verify push CI and merge. The existing pull-request workflow targets main, so integration-branch PRs rely on push CI unless workflow filters are explicitly expanded later. Keep main stable until final release preparation.
+For the v2.0.0 development cycle, use `development/v2.0.0` as an integration branch based on the published v1.5.0 baseline. Create short-lived feature branches from it; validate locally, commit and push, open a pull request targeting the integration branch, verify push CI and merge. The existing pull-request workflow targets main, so integration-branch PRs rely on push CI unless workflow filters are explicitly expanded later. Merge the final release branch into the integration branch, then open a pull request from development/v2.0.0 to main. Tag the validated main commit only after all release gates pass.
 
 ## Development Roadmap
 
@@ -437,20 +643,32 @@ For the v2.0.0 development cycle, use `development/v2.0.0` as an integration bra
 - v1.3.0: Campaign progression and unlockables.
 - v1.4.0: Custom map editor.
 - v1.5.0: Achievements and detailed statistics.
-- Phase 7.1 (unreleased): Architecture refactoring and technical debt.
-- Planned Phase 7.2: Graphical overhaul.
-- Planned Phase 7.3: Responsive UI and resolution settings.
-- Planned Phases 7.4–7.10: Advanced towers, enemies, multiple paths, wave editor, performance/balance, migrations and release.
+- Phase 7.1 (v2.0.0): Architecture refactoring and technical debt.
+- Phase 7.2 (v2.0.0): Graphical overhaul.
+- Phase 7.3 (v2.0.0): Responsive UI and resolution settings.
+- Phase 7.4 (v2.0.0): Advanced tower specializations.
+- Phase 7.5 (v2.0.0): Advanced enemy abilities.
+- Phase 7.6 (v2.0.0): Multiple enemy paths.
+- Phase 7.7 (v2.0.0): Custom wave editor.
+- Phase 7.8 (v2.0.0): Performance optimization and balance review.
+- Phase 7.9 (v2.0.0): Save migrations and compatibility.
+- Phase 7.10 (v2.0.0): Final testing, release metadata and distribution verification.
 
 ## Known Limitations
 
+- Late-wave enemy ability values require balance playtesting; splitting enemies, new enemy archetypes and elemental resistances are not included.
+
+- Specialization bonuses require balance playtesting. No respec, support auras or new status effects yet.
+
+- Display scaling retains the logical 1280×720 viewport. Small windows shrink text; no independent widget reflow or multi-monitor placement controls.
+
 - Lifetime statistics cover completed runs from v1.5.0 onward, not abandoned runs or historical totals; record-derived achievements can recognize earlier play. All saves and achievements are local.
 
-- Custom maps use a fixed grid and a single non-intersecting route. No custom waves, terrain types or built-in file picker yet.
+- Custom maps use a fixed grid and up to four tile-disjoint routes; route junctions, shared endpoints and per-route wave assignment are not supported. Custom waves are limited to Classic custom maps; no custom terrain types or built-in file picker yet.
 
 - Campaign rewards and limited initial tower access require manual balance testing. XP is derived from best stage ratings rather than repeatable experience gains.
 
-- Endless wave generation is deterministic and uses the same composition rules across maps; map-specific wave files apply to Classic and Campaign.
+- Endless wave generation is deterministic and uses the same composition rules across maps; map-specific wave files apply to Classic and Campaign; embedded waves apply to custom Classic maps only.
 
 - The original two maps share a wave configuration; the new maps have their own.
 - Saves are single-slot wave-boundary checkpoints, not mid-wave snapshots.
@@ -460,12 +678,90 @@ For the v2.0.0 development cycle, use `development/v2.0.0` as an integration bra
 - Walking motion uses sprite bobbing rather than individual frame artwork.
 - Source and packaged layouts are supported; public binaries target Windows x64 only.
 - The executable is unsigned; no installer or automatic updater is included.
-- Targeting assumes a shared enemy path.
 - Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
 
-### Unreleased — Phase 7.1
+### 2.0.0 — Phase 7.10
+
+- Align package, application, Windows executable and release workflow version metadata.
+- Extend frozen smoke testing to custom routes, waves and save migration.
+- Add archive and SHA-256 verification, full release notes and release checklist.
+- Includes Phases 7.1–7.9 below.
+
+#### Phase 7.9
+
+- Added checksummed schema-2 player documents with schema-1 read compatibility.
+- Added lazy migration, exact legacy originals, rolling previous saves and explicit recovery.
+- Protected corrupted or unsupported documents from ordinary replacement and clearing.
+- Added save inspection/migration/recovery CLI and synthetic legacy fixtures.
+- Preserved custom map identifiers, gameplay fields and existing mode behavior.
+- Added twenty-seven regression cases; complete local and packaged validation remains required.
+
+#### Phase 7.8
+
+- Added adaptive ordered enemy spatial queries for tower targeting and healing.
+- Skipped unnecessary enemy scans for single-target projectile impacts.
+- Cached one static battlefield background without caching dynamic entities.
+- Added optional F3 diagnostics with bounded update/render timing samples.
+- Added a synthetic targeting benchmark, read-only balance audit and four-lane stress scenario.
+- Preserved gameplay rules, configuration values and save schemas.
+- Added twenty-six regression cases; full local and packaged validation remain required.
+
+#### Phase 7.7
+
+- Added a custom Classic wave editor with configurable intervals and ordered enemy groups.
+- Added optional embedded waves to custom map JSON and content identifiers.
+- Added standalone wave import/export and a three-wave, two-route example battlefield.
+- Unified runtime and checkpoint wave selection; retained default Classic, Endless and Campaign behavior.
+- Added twenty-eight regression cases; full local gameplay and frozen build validation remain required.
+
+#### Phase 7.6
+
+- Added optional additional routes and a two-route example map.
+- Extended map validation, editor controls, route rendering and placement geometry.
+- Distributed enemy spawns across routes in deterministic rotation.
+- Updated First and Last targeting to compare remaining route distance.
+- Preserved legacy single-route identifiers, checkpoint schema and built-in maps.
+- Added nineteen regression cases; manual gameplay and frozen build validation remain required.
+
+#### Phase 7.5
+
+- Added Guard shields, Tank slow resistance, Healer self-regeneration and Boss enrage at deterministic wave thresholds.
+- Added independent ability state and health indicators.
+- Applied abilities after difficulty and Endless scaling without changing wave composition.
+- Preserved actual HP damage accounting, rewards and wave-boundary checkpoint compatibility.
+- Added nineteen regression cases.
+- Retained version 1.5.0 during v2.0.0 development.
+
+#### Phase 7.4
+
+- Added two mutually exclusive specialization branches for each of the seven towers.
+- Added one-time specialization purchase, hover stat preview, keyboard controls and sidebar buttons.
+- Applied specialized damage, range and cooldown to combat without changing existing special effects.
+- Added optional checkpoint fields, investment reconstruction and existing upgrade/spending statistics integration.
+- Added seventeen regression cases.
+- Retained package version 1.5.0 during v2.0.0 development.
+
+#### Phase 7.3
+
+- Added a separate logical-canvas display controller.
+- Added resizable windowed mode, desktop fullscreen, F10/F11 shortcuts and desktop-fitting resolution presets.
+- Added aspect-preserving frame scaling and inverse mouse-coordinate mapping for all screens.
+- Added compact Settings layout and persistent optional display preferences.
+- Added ten display regression tests.
+- Kept version metadata at 1.5.0 during v2.0.0 development.
+
+#### Phase 7.2
+
+- Replaced all 30 gameplay PNGs with original refreshed terrain and unit artwork.
+- Added cached road edge overlays and translucent entity shadows.
+- Preserved missing-art fallbacks, turret recoil, enemy motion and combat effects.
+- Added shared button styling without changing input rectangles or menu behavior.
+- Added six presentation regression tests.
+- Retained package version 1.5.0 during v2.0.0 development.
+
+#### Phase 7.1
 
 - Extracted 19 existing Game methods into combat, tower-action and battlefield-renderer mixins.
 - Preserved Game method signatures and bodies, shared session state, simulation order and existing persistence.
