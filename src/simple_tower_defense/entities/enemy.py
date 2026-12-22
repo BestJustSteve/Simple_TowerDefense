@@ -5,6 +5,7 @@ import math
 import pygame
 
 from simple_tower_defense import settings
+from simple_tower_defense.core import bosses
 from simple_tower_defense.core.enemy_abilities import AbilityState
 from simple_tower_defense.ui.sprites import draw_enemy_sprite
 
@@ -37,6 +38,7 @@ class Enemy:
         self.speed, self.reward, self.armor = speed, reward, armor
         self.color = color
         self.kind = kind
+        self.boss_state = bosses.BossState(kind) if kind in bosses.PROFILES else None
         self.heal_rate, self.heal_range = heal_rate, heal_range
         self.reached_exit = False
         self.slow_factor = 1.0
@@ -50,6 +52,10 @@ class Enemy:
         if damage > 0 and self.is_alive and not self.reached_exit:
             reduced = max(1, math.floor(damage * (1 - self.armor)))
             self.health = max(0, self.health - self.abilities.absorb(reduced))
+            if self.boss_state is not None:
+                grant = self.boss_state.after_damage(self.health, self.max_health)
+                self.abilities.shield += grant
+                self.abilities.max_shield = max(self.abilities.max_shield, self.abilities.shield)
 
     def slow(self, factor, duration):
         if duration > 0 and 0 < factor < 1:
@@ -76,6 +82,8 @@ class Enemy:
         self.health = self.abilities.regenerate(self.health, self.max_health, dt)
         slowed = min(dt, self.slow_remaining)
         speed = self.speed * self.abilities.speed_multiplier(self.health, self.max_health)
+        if self.boss_state is not None:
+            speed *= self.boss_state.speed_multiplier
         movement = speed * (slowed * self.slow_factor + dt - slowed)
         self.slow_remaining = max(0.0, self.slow_remaining - dt)
         if not self.slow_remaining:
@@ -137,5 +145,8 @@ class Enemy:
             for i in range(state.profile.evade_every):
                 color = (172, 236, 252) if i < state.hit_cycle else (88, 129, 160)
                 pygame.draw.circle(screen, color, (x - 7 + i * 7, y + 17), 2)
+        if self.boss_state is not None:
+            colors = ((125, 195, 220), (238, 195, 91), (240, 115, 88))
+            pygame.draw.circle(screen, colors[self.boss_state.phase], (x, y), 19, 2)
         if state.is_enraged(self.health, self.max_health):
             pygame.draw.circle(screen, (249, 132, 67), (x, y), 18, 2)

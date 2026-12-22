@@ -1,5 +1,6 @@
 """Deterministic, bounded-cost survival wave generation."""
 
+from simple_tower_defense.core.bosses import endless_bosses
 from simple_tower_defense.core.wave_config import Wave
 
 MODES = ("Classic", "Endless", "Campaign")
@@ -32,8 +33,7 @@ def generate_wave(number: int, interval_scale: float = 1.0) -> Wave:
         else:
             queue.extend([kind] * count)
     enemies = tuple(queue)
-    if number % 5 == 0:
-        enemies += ("boss",) * min(5, number // 5)
+    enemies += endless_bosses(number)
     return Wave(max(0.35, 1.5 - 0.045 * (number - 1)) * interval_scale, enemies)
 
 

@@ -3,7 +3,7 @@
 import pygame
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import specializations
+from simple_tower_defense.core import bosses, specializations
 from simple_tower_defense.entities.tower import Tower
 from simple_tower_defense.ui.battlefield_style import draw_styled_button
 from simple_tower_defense.ui.menu import Screen
@@ -37,6 +37,29 @@ class BattlefieldRendererMixin:
                 )
         self.draw_button(self.menu.speed_button, f"Speed: {self.speed}x (F)")
         self.draw_button(self.menu.pause_button, "Pause (P)")
+        self.draw_boss_hud()
+
+    def draw_boss_hud(self):
+        active = bosses.active_bosses(self.enemies)
+        if not active:
+            return
+        boss = active[0]
+        color = (245, 187, 104)
+        self.draw_text(
+            f"{boss.kind.title()} | {bosses.phase_label(boss)} | Bosses: {len(active)}",
+            (25, 55),
+            color,
+            small=True,
+        )
+        # Compact numeric display also fits the maximum supported Endless wave.
+        hp = f"{boss.health:.3g}/{boss.max_health:.3g} HP"
+        self.draw_text(hp, (395, 55), small=True)
+        pygame.draw.rect(self.screen, (60, 65, 75), (625, 58, 265, 9))
+        width = int(265 * boss.health / boss.max_health)
+        pygame.draw.rect(self.screen, (218, 91, 84), (625, 58, max(1, width), 9))
+        if boss.abilities.shield:
+            shield = int(265 * boss.abilities.shield / boss.abilities.max_shield)
+            pygame.draw.rect(self.screen, (90, 182, 247), (625, 69, max(1, shield), 4))
 
     def draw_button(self, rect, label, enabled=True, selected=False):
         draw_styled_button(self.screen, self.small_font, rect, label, enabled, selected)

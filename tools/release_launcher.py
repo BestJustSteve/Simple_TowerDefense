@@ -153,6 +153,21 @@ def smoke_test() -> None:
                 raise RuntimeError("Missing Bulwark ability.")
             if advanced["specter"].abilities.profile.evade_every != 3:
                 raise RuntimeError("Missing Specter ability.")
+            game.reset_level(settings.DEFAULT_MAP, "Normal", "Endless")
+            game.wave = 30
+            game.start_wave()
+            game.enemies = game.spawner.update(10000)
+            for kind in ("aegis", "tempest"):
+                boss = next(enemy for enemy in game.enemies if enemy.kind == kind)
+                sprite_path = settings.ASSETS_DIRECTORY / "images" / f"enemy_{kind}.png"
+                if pygame.image.load(str(sprite_path)).get_size() != (32, 32):
+                    raise RuntimeError(f"Missing boss artwork: {kind}")
+                boss.take_damage(boss.max_health * 0.6 / (1 - boss.armor))
+                if boss.boss_state.phase != 1:
+                    raise RuntimeError(f"Boss phase transition failed: {kind}")
+                if kind == "aegis" and not boss.abilities.shield:
+                    raise RuntimeError("Aegis phase shield missing.")
+            game.render()
             game.reset_level(settings.DEFAULT_MAP, "Normal", "Campaign")
             if game.tower_available("mortar") or not game.tower_available("arrow"):
                 raise RuntimeError("Campaign tower locks failed.")

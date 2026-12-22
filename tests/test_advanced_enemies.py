@@ -181,11 +181,11 @@ def test_custom_map_editor_and_checkpoint(game):
     editor = game.editor.wave_editor
     editor.begin()
     editor.custom()
-    editor.change_kind(-1)
+    editor.change_kind(-3)
     assert editor.group["enemy"] == "specter"
     editor.draw()
     editor.add_group()
-    editor.change_kind(-2)
+    editor.change_kind(-4)
     assert editor.group["enemy"] == "bulwark"
     editor.draw()
     editor.close(True)
