@@ -93,8 +93,8 @@ def integer(value, low, high):
 
 def restore(game, data):
     """Validate a checkpoint before replacing any live game state."""
+    from simple_tower_defense.core import custom_waves
     from simple_tower_defense.core.game_map import GameMap
-    from simple_tower_defense.core.wave_config import load_waves
     from simple_tower_defense.systems.placement import TowerPlacement
 
     try:
@@ -123,7 +123,14 @@ def restore(game, data):
         max_wave = (
             endless.MAX_WAVE
             if game_mode == "Endless"
-            else len(load_waves(difficulty.wave_path(path), game.enemy_types))
+            else len(
+                custom_waves.for_map(
+                    path,
+                    difficulty.wave_path(path),
+                    game.enemy_types,
+                    game_mode,
+                )
+            )
         )
         if not (
             integer(data["gold"], 0, 10**9)

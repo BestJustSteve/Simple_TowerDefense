@@ -8,6 +8,7 @@ from simple_tower_defense import settings
 from simple_tower_defense.core import (
     campaign,
     custom_maps,
+    custom_waves,
     difficulty,
     endless,
     persistence,
@@ -15,7 +16,6 @@ from simple_tower_defense.core import (
 )
 from simple_tower_defense.core.game_map import GameMap
 from simple_tower_defense.core.tower_config import load_tower_configs
-from simple_tower_defense.core.wave_config import load_waves
 from simple_tower_defense.systems.combat import CombatMixin
 from simple_tower_defense.systems.placement import TowerPlacement
 from simple_tower_defense.systems.spawner import EnemySpawner
@@ -75,7 +75,12 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
         self.tower_configs = load_tower_configs(settings.TOWERS_CONFIG)
         self.enemy_types = json.loads(settings.ENEMIES_CONFIG.read_text(encoding="utf-8"))
         self.enemy_types = difficulty.scale_enemies(self.enemy_types, mode)
-        self.waves = load_waves(difficulty.wave_path(map_path), self.enemy_types)
+        self.waves = custom_waves.for_map(
+            map_path,
+            difficulty.wave_path(map_path),
+            self.enemy_types,
+            game_mode,
+        )
         interval = difficulty.PROFILES[mode][4]
         self.waves = [type(w)(w.interval * interval, w.enemies) for w in self.waves]
         self.placement = TowerPlacement(self.game_map)
