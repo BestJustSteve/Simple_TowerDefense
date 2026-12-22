@@ -1,6 +1,9 @@
 """Campaign progression derived from independent victory records."""
 
-STAGES = tuple(f"level_{index:02}.json" for index in range(1, 6))
+from simple_tower_defense.core import difficulty
+
+STAGES = tuple(difficulty.LEVELS)
+ORIGINAL_STAGES = tuple(f"level_{index:02}.json" for index in range(1, 6))
 DIFFICULTIES = ("Easy", "Normal", "Hard", "Expert")
 STARTING_TOWERS = ("arrow", "cannon", "frost")
 REWARDS = ("rapid", "lightning", "sniper", "mortar")

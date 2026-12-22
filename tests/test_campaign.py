@@ -26,10 +26,10 @@ def test_full_campaign():
     records = {"levels": {}}
     for stage in campaign.STAGES:
         records["levels"].update(victory(stage))
-    assert campaign.completed_stages(records) == 5
+    assert campaign.completed_stages(records) == len(campaign.STAGES) == 10
     assert len(campaign.unlocked_towers(records)) == 7
-    assert campaign.experience(records) == 1500
-    assert campaign.player_level(records) == 8
+    assert campaign.experience(records) == 3000
+    assert campaign.player_level(records) == 16
 
 
 def test_star_thresholds():
