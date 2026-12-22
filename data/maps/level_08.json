@@ -1,0 +1,53 @@
+{
+  "id": "level_08",
+  "name": "Frostline Pass",
+  "description": "A tight rocky pass carries fast runners and armored enemies.",
+  "theme": "frozen_highlands",
+  "columns": 26,
+  "rows": 16,
+  "tile_size": 40,
+  "starting_gold": 300,
+  "starting_lives": 20,
+  "path": [
+    [
+      0,
+      12
+    ],
+    [
+      4,
+      12
+    ],
+    [
+      4,
+      4
+    ],
+    [
+      11,
+      4
+    ],
+    [
+      11,
+      10
+    ],
+    [
+      17,
+      10
+    ],
+    [
+      17,
+      2
+    ],
+    [
+      22,
+      2
+    ],
+    [
+      22,
+      9
+    ],
+    [
+      25,
+      9
+    ]
+  ]
+}

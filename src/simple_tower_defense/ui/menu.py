@@ -30,10 +30,13 @@ class Menu:
         self.pending_map = settings.DEFAULT_MAP
         self.pending_mode = "Classic"
         self.records_mode = "Classic"
+        self.records_page = 0
         self.pause_button = pygame.Rect(1100, 20, 150, 40)
         self.speed_button = pygame.Rect(920, 20, 160, 40)
 
     def go(self, screen):
+        if screen == Screen.RECORDS and self.game.screen_state != Screen.RECORDS:
+            self.records_page = 0
         self.game.screen_state = screen
 
     def open_settings(self):
@@ -59,6 +62,17 @@ class Menu:
             (endless.MODES.index(self.records_mode) + 1) % len(endless.MODES)
         ]
 
+    @property
+    def records_page_count(self):
+        return max(1, (len(difficulty.LEVELS) + 4) // 5)
+
+    def move_records_page(self, direction):
+        self.records_page = (self.records_page + direction) % self.records_page_count
+
+    def visible_records(self):
+        start = self.records_page * 5
+        return list(difficulty.LEVELS.items())[start : start + 5]
+
     def choose_map(self, path):
         if self.pending_mode == "Campaign" and path.name not in campaign.unlocked_stages(
             self.game.store.read("records")
@@ -80,7 +94,7 @@ class Menu:
         return (
             f"Level {campaign.player_level(records)} | "
             f"XP {campaign.experience(records)} | "
-            f"Stages {campaign.completed_stages(records)}/5 | "
+            f"Stages {campaign.completed_stages(records)}/{len(campaign.STAGES)} | "
             f"Towers {len(campaign.unlocked_towers(records))}/7"
         )
 
@@ -117,6 +131,8 @@ class Menu:
         if state == Screen.RECORDS:
             return [
                 (f"Mode: {self.records_mode}", self.toggle_records_mode),
+                ("Previous", lambda: self.move_records_page(-1)),
+                ("Next", lambda: self.move_records_page(1)),
                 ("Back", lambda: self.go(Screen.MAIN)),
             ]
         if state == Screen.PAUSED:
@@ -164,13 +180,24 @@ class Menu:
                 )
                 for i, (label, action) in enumerate(self.buttons())
             ]
-        if self.game.screen_state == Screen.RECORDS:
-            return [
+        if self.game.screen_state == Screen.LEVELS:
+            items = self.buttons()
+            entries = items[:-1]
+            rows = (len(entries) + 1) // 2
+            step = min(62, 300 // max(1, rows))
+            layouts = [
                 (
-                    pygame.Rect(settings.SCREEN_WIDTH // 2 - 180, 230 + i * 55, 360, 45),
+                    pygame.Rect(165 + (i // rows) * 500, 275 + (i % rows) * step, 450, step - 8),
                     label,
                     action,
                 )
+                for i, (label, action) in enumerate(entries)
+            ]
+            label, action = items[-1]
+            return layouts + [(pygame.Rect(460, 610, 360, 48), label, action)]
+        if self.game.screen_state == Screen.RECORDS:
+            return [
+                (pygame.Rect(60 + i * 300, 263, 260, 44), label, action)
                 for i, (label, action) in enumerate(self.buttons())
             ]
         return [
@@ -193,6 +220,12 @@ class Menu:
             }.get(state)
             if destination is not None:
                 self.go(destination)
+        elif (
+            state == Screen.RECORDS
+            and event.type == pygame.KEYDOWN
+            and event.key in (pygame.K_LEFT, pygame.K_RIGHT)
+        ):
+            self.move_records_page(1 if event.key == pygame.K_RIGHT else -1)
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             for rect, _, action in self.layouts():
                 if rect.collidepoint(event.pos):
@@ -232,6 +265,8 @@ class Menu:
             subtitle = self.campaign_summary()
         elif state == Screen.RESULT and g.game_mode == "Campaign" and g.victory:
             subtitle = self.campaign_summary()
+        elif state == Screen.RECORDS:
+            subtitle = f"Page {self.records_page + 1}/{self.records_page_count}"
         text = g.font.render(subtitle, True, settings.TEXT_COLOR)
         g.screen.blit(text, text.get_rect(center=(settings.SCREEN_WIDTH // 2, 220)))
         if state in (Screen.MAIN, Screen.PAUSED, Screen.RESULT):
@@ -239,7 +274,7 @@ class Menu:
             g.screen.blit(notice, notice.get_rect(center=(settings.SCREEN_WIDTH // 2, 255)))
         if state == Screen.RECORDS:
             records = (g.store.read("records") or {}).get("levels", {})
-            for i, (filename, name) in enumerate(difficulty.LEVELS.items()):
+            for i, (filename, name) in enumerate(self.visible_records()):
                 for j, mode in enumerate(difficulty.PROFILES):
                     key = endless.record_key(filename, mode, self.records_mode)
                     record = records.get(key, {}) if isinstance(records, dict) else {}
@@ -259,5 +294,12 @@ class Menu:
                     g.draw_text(name, (x, y), small=True)
                     g.draw_text(label, (x, y + 20), small=True)
                     g.draw_text(score, (x, y + 40), small=True)
-        for rect, label, _ in self.layouts():
-            g.draw_button(rect, label, selected=rect.collidepoint(g.display.mouse_position()))
+        for index, (rect, label, _) in enumerate(self.layouts()):
+            enabled = True
+            if state == Screen.LEVELS and self.pending_mode == "Campaign":
+                unlocked = campaign.unlocked_stages(g.store.read("records"))
+                files = list(difficulty.LEVELS)
+                enabled = index >= len(files) or files[index] in unlocked
+            g.draw_button(
+                rect, label, enabled=enabled, selected=rect.collidepoint(g.display.mouse_position())
+            )

@@ -1,0 +1,45 @@
+{
+  "id": "level_06",
+  "name": "Mosswood Trail",
+  "description": "A winding woodland road rewards overlapping coverage.",
+  "theme": "woodlands",
+  "columns": 26,
+  "rows": 16,
+  "tile_size": 40,
+  "starting_gold": 300,
+  "starting_lives": 20,
+  "path": [
+    [
+      0,
+      7
+    ],
+    [
+      5,
+      7
+    ],
+    [
+      5,
+      2
+    ],
+    [
+      12,
+      2
+    ],
+    [
+      12,
+      12
+    ],
+    [
+      19,
+      12
+    ],
+    [
+      19,
+      6
+    ],
+    [
+      25,
+      6
+    ]
+  ]
+}

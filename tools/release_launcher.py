@@ -92,13 +92,18 @@ def smoke_test() -> None:
         import pygame
 
         from simple_tower_defense import settings
+        from simple_tower_defense.core import difficulty
         from simple_tower_defense.game import Game
 
         try:
             game = Game()
-            for index in range(1, 6):
-                game.reset_level(settings.MAPS_DIRECTORY / f"level_{index:02}.json")
+            for filename in difficulty.LEVELS:
+                game.reset_level(settings.MAPS_DIRECTORY / filename)
                 game.render()
+                if not game.save_checkpoint() or not game.continue_game():
+                    raise RuntimeError(f"Built-in checkpoint failed: {filename}")
+                if game.current_map.name != filename:
+                    raise RuntimeError(f"Built-in checkpoint mismatch: {filename}")
             images = list((settings.ASSETS_DIRECTORY / "images").glob("*.png"))
             sounds = list((settings.ASSETS_DIRECTORY / "sounds").glob("*.wav"))
             if len(images) < 31 or len(sounds) < 17:

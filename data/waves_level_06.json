@@ -1,0 +1,216 @@
+[
+  {
+    "interval": 1.5,
+    "groups": [
+      {
+        "enemy": "grunt",
+        "count": 6
+      }
+    ]
+  },
+  {
+    "interval": 1.4,
+    "groups": [
+      {
+        "enemy": "grunt",
+        "count": 7
+      },
+      {
+        "enemy": "runner",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "interval": 1.3,
+    "groups": [
+      {
+        "enemy": "grunt",
+        "count": 8
+      },
+      {
+        "enemy": "runner",
+        "count": 4
+      },
+      {
+        "enemy": "guard",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "interval": 1.2,
+    "groups": [
+      {
+        "enemy": "grunt",
+        "count": 9
+      },
+      {
+        "enemy": "runner",
+        "count": 5
+      },
+      {
+        "enemy": "tank",
+        "count": 2
+      },
+      {
+        "enemy": "guard",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "interval": 1.1,
+    "groups": [
+      {
+        "enemy": "grunt",
+        "count": 10
+      },
+      {
+        "enemy": "runner",
+        "count": 6
+      },
+      {
+        "enemy": "tank",
+        "count": 2
+      },
+      {
+        "enemy": "healer",
+        "count": 1
+      },
+      {
+        "enemy": "guard",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "interval": 1.0,
+    "groups": [
+      {
+        "enemy": "grunt",
+        "count": 11
+      },
+      {
+        "enemy": "runner",
+        "count": 7
+      },
+      {
+        "enemy": "tank",
+        "count": 3
+      },
+      {
+        "enemy": "healer",
+        "count": 2
+      },
+      {
+        "enemy": "guard",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "interval": 1.0,
+    "groups": [
+      {
+        "enemy": "grunt",
+        "count": 12
+      },
+      {
+        "enemy": "runner",
+        "count": 8
+      },
+      {
+        "enemy": "tank",
+        "count": 4
+      },
+      {
+        "enemy": "healer",
+        "count": 2
+      },
+      {
+        "enemy": "guard",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "interval": 0.95,
+    "groups": [
+      {
+        "enemy": "grunt",
+        "count": 14
+      },
+      {
+        "enemy": "runner",
+        "count": 9
+      },
+      {
+        "enemy": "tank",
+        "count": 5
+      },
+      {
+        "enemy": "healer",
+        "count": 3
+      },
+      {
+        "enemy": "guard",
+        "count": 5
+      }
+    ]
+  },
+  {
+    "interval": 0.9,
+    "groups": [
+      {
+        "enemy": "grunt",
+        "count": 16
+      },
+      {
+        "enemy": "runner",
+        "count": 10
+      },
+      {
+        "enemy": "tank",
+        "count": 6
+      },
+      {
+        "enemy": "healer",
+        "count": 3
+      },
+      {
+        "enemy": "guard",
+        "count": 6
+      }
+    ]
+  },
+  {
+    "interval": 0.9,
+    "groups": [
+      {
+        "enemy": "grunt",
+        "count": 18
+      },
+      {
+        "enemy": "runner",
+        "count": 12
+      },
+      {
+        "enemy": "tank",
+        "count": 8
+      },
+      {
+        "enemy": "healer",
+        "count": 4
+      },
+      {
+        "enemy": "guard",
+        "count": 7
+      },
+      {
+        "enemy": "boss",
+        "count": 1
+      }
+    ]
+  }
+]

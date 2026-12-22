@@ -10,10 +10,12 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 ## Development Status
 
 - Version: 2.0.0
-- Milestone: Phase 8.2 — Environmental artwork (v2.1.0 development)
+- Milestone: Phase 8.3 — Battlefield expansion (v2.1.0 development)
 - Status: v2.0.0 is published. This branch contains unreleased v2.1.0 development changes. Package, Windows and release workflow metadata remain at 2.0.0 until final release preparation.
 
 ## Features
+
+- Ten built-in battlefields, including five new themed maps with five independent ten-wave configurations, dual- and triple-route challenges, ten-stage Campaign progression and paged records.
 
 - Original pixel-art terrain for four additional environments: 32 native 40×40 PNGs, with four ground and four road variants per theme.
 
@@ -53,7 +55,7 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 - GitHub Actions, Ruff, Pytest, coverage reporting and Dependabot.
 
 - Main menu, level selection, pause/resume, restart and result menus.
-- Five battlefields, 1×/2×/3× simulation speed and an FPS display setting.
+- Ten battlefields, 1×/2×/3× simulation speed and an FPS display setting.
 
 - Original pixel-art terrain, seven tower bases and rotating turrets, and six enemy sprites.
 - Cached PNG loading and geometric fallback when artwork is unavailable.
@@ -65,7 +67,7 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 
 ## Environmental Themes (Phases 8.1–8.2)
 
-The battlefield now resolves an optional top-level JSON `theme` identifier through a centralized, immutable Python registry. Themes are cosmetic: tile dimensions, paths, tower placement, enemy stats, economy, wave definitions and campaign unlocks are unchanged. All five built-in battlefields retain their original Grasslands artwork.
+The battlefield now resolves an optional top-level JSON `theme` identifier through a centralized, immutable Python registry. Themes are cosmetic: theme selection itself does not alter tile dimensions, paths, tower placement, enemy stats, economy or wave definitions. The five original built-in battlefields retain their original Grasslands artwork; Phase 8.3 adds five themed stages with independent layouts and wave files.
 
 | Theme ID | Environment | Terrain artwork |
 |---|---|---|
@@ -114,7 +116,25 @@ if ($null -eq $previousSaveDir) {
 }
 ```
 
-New themed artwork is included in Phase 8.2; additional built-in maps are planned for Phase 8.3 and an in-editor theme selector and full preview for Phase 8.5. Themes currently support JSON-driven selection only. The save schema remains 2. Existing v2.0.0 custom-map hashes and built-in progress remain compatible; non-default-themed custom-map revisions require the newer game, since older releases do not recognize theme metadata.
+New themed artwork is included in Phase 8.2 and five additional built-in maps are included in Phase 8.3; an in-editor theme selector and full preview remain planned for Phase 8.5. Themes currently support JSON-driven selection only. The save schema remains 2. Existing v2.0.0 custom-map hashes and built-in progress remain compatible; non-default-themed custom-map revisions require the newer game, since older releases do not recognize theme metadata.
+
+## Battlefield Expansion (Phase 8.3)
+
+The original five built-in battlefields and their wave definitions are unchanged. Five additional built-in stages use the environmental art from Phase 8.2. Start via **New Game > Classic**, **Endless** or **Campaign**. Classic and Endless permit immediate access to all ten maps. Campaign retains sequential unlocks, including the new stages after Switchback.
+
+| Stage | Battlefield | Theme | Routes | Normal starting gold | Normal lives |
+|---|---|---|---:|---:|---:|
+| 6 | Mosswood Trail | Woodlands | 1 | 300 | 20 |
+| 7 | Dune Corridor | Desert | 2 | 350 | 24 |
+| 8 | Frostline Pass | Frozen Highlands | 1 | 300 | 20 |
+| 9 | Ashen Divide | Volcanic Wasteland | 2 | 400 | 24 |
+| 10 | Ember Bastion | Volcanic Wasteland | 3 | 450 | 30 |
+
+All routes remain tile-disjoint, orthogonal and build-blocking. The dual- and triple-route stages use the existing round-robin spawning and distance-aware targeting system. Each new stage has ten hand-configured Classic/Campaign waves, with an individual final boss and differentiated enemy compositions (runner-heavy Frostline Pass, armored Ashen Divide, and multi-lane Ember Bastion). Starting gold and lives are adjusted per map; difficulty multipliers and enemy/tower baseline stats are unchanged. These are initial proposed balance values and are not yet rated through full manual playthroughs. Endless continues using deterministic generated waves rather than the new finite wave sequences.
+
+Ten stage buttons fit in a two-column level selector with one Back button. The locked Campaign stages are visibly disabled and cannot start. The built-in Records screen displays five maps per page, with Previous/Next buttons and Left/Right keyboard navigation; the selected mode can be cycled without changing the current page. All four difficulty records are displayed on each page.
+
+The same schema-2 checkpoint and record keys are used. The original five stages keep their IDs and wave files, and previously earned stars, XP, achievements and tower unlocks are retained. A player who cleared the original Campaign can immediately play stage 6; stage 7 unlocks after a victory on stage 6. The two existing achievements for the original five stages and fifteen stars keep their original requirements, even as total Campaign stars rise to thirty. New-stage Endless records qualify for the existing survival achievements. Older versions cannot resume checkpoints referring to the new built-in map files; keep pre-upgrade backups if downgrading.
 
 ## Graphical Overhaul (Phase 7.2)
 
@@ -159,8 +179,8 @@ The `statistics.json` file originally used schema version 1; Phase 7.9 migrates 
 | Survivor | Complete 10 Endless waves on a built-in map |
 | Against the Odds | Complete 25 Endless waves on a built-in map |
 | First Step | Complete one Campaign stage |
-| Conqueror | Complete all five Campaign stages |
-| Perfect Campaign | Earn all 15 Campaign stars |
+| Conqueror | Complete the original five Campaign stages |
+| Perfect Campaign | Earn all 15 stars on the original five Campaign stages |
 | Cartographer | Save or import a valid custom map |
 | Playtester | Finish a custom-map run |
 
@@ -281,7 +301,7 @@ Choose New Game, select a mode and battlefield, then choose a difficulty. Normal
 
 ## Campaign Progression
 
-Campaign is a separate mode using existing map-specific ten-wave encounters on any difficulty. Begin on The First Stand with Arrow, Cannon and Frost towers. A victory on any difficulty unlocks the next stage and the corresponding tower for subsequent Campaign runs. Classic and Endless remain unrestricted.
+Campaign is a separate ten-stage mode using map-specific ten-wave encounters on any difficulty. Begin on The First Stand with Arrow, Cannon and Frost towers. A victory on any difficulty unlocks the next stage, and the first four victories also unlock their corresponding towers for subsequent Campaign runs. Classic and Endless remain unrestricted.
 
 | Stage | Battlefield | Victory reward |
 |---|---|---|
@@ -289,15 +309,20 @@ Campaign is a separate mode using existing map-specific ten-wave encounters on a
 | 2 | Crossroads | Serpentine and Lightning Tower |
 | 3 | Serpentine | Citadel and Sniper Tower |
 | 4 | Citadel | Switchback and Mortar Tower |
-| 5 | Switchback | Campaign completion |
+| 5 | Switchback | Mosswood Trail |
+| 6 | Mosswood Trail | Dune Corridor |
+| 7 | Dune Corridor | Frostline Pass |
+| 8 | Frostline Pass | Ashen Divide |
+| 9 | Ashen Divide | Ember Bastion |
+| 10 | Ember Bastion | Expanded Campaign completion |
 
-Stars: one for victory with fewer than half of starting lives, two for victory with at least half, three for victory with all starting lives. Only the highest rating per map across difficulties contributes XP: 100 XP per star, with player level `1 + XP // 200`. Maximum XP is 1,500 and maximum player level is 8. Replays improve ratings but cannot farm XP. Defeat awards no stars. Unlocks are shared across Campaign difficulties and remain available when replaying earlier stages.
+Stars: one for victory with fewer than half of starting lives, two for victory with at least half, three for victory with all starting lives. Only the highest rating per map across difficulties contributes XP: 100 XP per star, with player level `1 + XP // 200`. Maximum XP is 3,000 and maximum player level is 16. The original five-stage maximum of 1,500 XP and level 8 is preserved as the first five stages of progression. Replays improve ratings but cannot farm XP. Defeat awards no stars. Unlocks are shared across Campaign difficulties and remain available when replaying earlier stages.
 
 New Game > Campaign opens the campaign map (level selection with locks, ratings and a progression summary). Locked stages cannot be selected. Locked towers remain visible but cannot be purchased. Victory returns a Campaign map option and displays the updated progression summary. Records cycles among all three modes; Campaign displays best stars per difficulty. Progression is derived from Campaign entries in `records.json`, using `:Campaign` record keys and an optional `stars` field. There is no separate account database or new save file. Campaign checkpoints use the existing `game_mode` field; restore validates stage and tower eligibility. Older saves remain Classic or Endless. All modes still share one checkpoint slot. Back up player records and checkpoints before downgrading.
 
 ## Game Modes
 
-Built-in Classic preserves the original ten-wave, map-specific encounters; custom Classic maps may use a custom sequence. Endless generates waves on demand on any battlefield and ends when lives run out (a technical wave-number limit of one billion also applies). Bosses appear every fifth wave. Guards unlock at wave 3, Tanks at wave 4, Healers at wave 6, and Runners at wave 2. Enemy health is multiplied by `1 + 0.12 * (wave - 1)` after difficulty scaling. Base spawn interval decreases from 1.5 seconds by 0.045 seconds per wave to a minimum of 0.35 seconds, before difficulty scaling. Enemy counts are capped at 157 per wave for bounded memory use; health continues to increase. Existing wave bonuses apply to both modes. Endless records count completed waves, not the wave where defeat occurred. Classic records retain their original keys; Endless keys append `:Endless`. All three modes share a single checkpoint slot. No balance guarantee is made.
+Built-in Classic uses ten-wave, map-specific encounters (the five original sequences are unchanged); custom Classic maps may use a custom sequence. Endless generates waves on demand on any battlefield and ends when lives run out (a technical wave-number limit of one billion also applies). Bosses appear every fifth wave. Guards unlock at wave 3, Tanks at wave 4, Healers at wave 6, and Runners at wave 2. Enemy health is multiplied by `1 + 0.12 * (wave - 1)` after difficulty scaling. Base spawn interval decreases from 1.5 seconds by 0.045 seconds per wave to a minimum of 0.35 seconds, before difficulty scaling. Enemy counts are capped at 157 per wave for bounded memory use; health continues to increase. Existing wave bonuses apply to both modes. Endless records count completed waves, not the wave where defeat occurred. Classic records retain their original keys; Endless keys append `:Endless`. All three modes share a single checkpoint slot. No balance guarantee is made.
 
 ## Controls
 
@@ -428,7 +453,7 @@ Bonuses are awarded once per successfully completed wave, including the final wa
 Select a built tower and press T to cycle First, Last, Closest, Strongest and Weakest. First targets the eligible enemy with the shortest remaining route distance; Last targets the longest.
 Strongest and Weakest refer to current health. All modes exclude dead, escaped and out-of-range enemies.
 
-The First Stand and Crossroads use the original ten waves. Serpentine adds runners starting at wave 3; Citadel adds tanks starting at wave 3. Switchback adds Guards from wave 3 (one in wave 3, increasing to eight in wave 10). All retain the final boss. All maps are available immediately in Classic and Endless. Campaign unlocks them sequentially. Records are separated by map and difficulty; older records are treated as Normal. Older checkpoints default to Normal difficulty and First targeting. Settings and checkpoint gameplay fields remain compatible with schema-1 data; Phase 7.9 writes schema-2 envelopes.
+The First Stand and Crossroads use the original ten waves. Serpentine adds runners starting at wave 3; Citadel adds tanks starting at wave 3. Switchback adds Guards from wave 3 (one in wave 3, increasing to eight in wave 10). All retain the final boss. Stages 6–10 each have a new waves_level_XX.json sequence. All ten maps are available immediately in Classic and Endless. Campaign unlocks them sequentially. Records are separated by map and difficulty; older records are treated as Normal. Older checkpoints default to Normal difficulty and First targeting. Settings and checkpoint gameplay fields remain compatible with schema-1 data; Phase 7.9 writes schema-2 envelopes.
 
 ## Wave Definitions (Original Maps)
 
@@ -523,13 +548,23 @@ Simple_TowerDefense/
 │   │   ├── level_02.json
 │   │   ├── level_03.json
 │   │   ├── level_04.json
-│   │   └── level_05.json
+│   │   ├── level_05.json
+│   │   ├── level_06.json
+│   │   ├── level_07.json
+│   │   ├── level_08.json
+│   │   ├── level_09.json
+│   │   └── level_10.json
 │   ├── enemies.json
 │   ├── towers.json
 │   ├── waves.json
 │   ├── waves_level_03.json
 │   ├── waves_level_04.json
-│   └── waves_level_05.json
+│   ├── waves_level_05.json
+│   ├── waves_level_06.json
+│   ├── waves_level_07.json
+│   ├── waves_level_08.json
+│   ├── waves_level_09.json
+│   └── waves_level_10.json
 ├── src/simple_tower_defense/
 │   ├── core/
 │   │   ├── save_migrations.py
@@ -598,7 +633,8 @@ Simple_TowerDefense/
 │   ├── test_save_migration_integration.py
 │   ├── test_release_verification.py
 │   ├── test_themes.py
-│   └── test_theme_artwork.py (plus existing test modules)
+│   ├── test_theme_artwork.py
+│   └── test_battlefield_expansion.py (plus existing test modules)
 ├── tools/
 │   ├── generate_theme_artwork.py
 │   ├── verify_release.py
@@ -620,7 +656,7 @@ Simple_TowerDefense/
 
 ## Configuration
 
-- `data/maps/level_01.json` through `level_05.json`: battlefields and starting resources.
+- `data/maps/level_01.json` through `level_10.json`: battlefields and starting resources.
 - `data/towers.json`: tower statistics and special effects.
 - `data/enemies.json`: enemy archetypes.
 - `data/waves.json` and `data/waves_level_*.json`: wave composition and spawn intervals.
@@ -652,7 +688,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Twenty-six Phase 7.8 cases cover ordered spatial queries, adaptive thresholds, bounded metrics, targeting parity, healing parity, direct and multi-target impacts, terrain cache invalidation and diagnostics. Twenty-seven Phase 7.9 cases cover schema migration, exact backups, checksums, corrupted/future documents, write failures, explicit recovery, preferences, statistics and custom-map checkpoint compatibility. Five Phase 7.10 release-verification cases cover metadata alignment, archive structure, checksum mismatch, missing release notes and invalid manifest filenames. Phase 8.1 adds 24 regression cases covering default map compatibility, accepted and invalid theme IDs, legacy custom-map hashes, themed revisions, fallback palettes, texture lookup, cache invalidation, editor import and themed/legacy checkpoint restoration. Phase 8.2 adds 14 regression cases covering native opacity and dimensions, variant uniqueness, deterministic generator pixel parity, real terrain rendering, theme cache invalidation and protection of legacy files when generating new art. Expected total: 353 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Twenty-six Phase 7.8 cases cover ordered spatial queries, adaptive thresholds, bounded metrics, targeting parity, healing parity, direct and multi-target impacts, terrain cache invalidation and diagnostics. Twenty-seven Phase 7.9 cases cover schema migration, exact backups, checksums, corrupted/future documents, write failures, explicit recovery, preferences, statistics and custom-map checkpoint compatibility. Five Phase 7.10 release-verification cases cover metadata alignment, archive structure, checksum mismatch, missing release notes and invalid manifest filenames. Phase 8.1 adds 24 regression cases covering default map compatibility, accepted and invalid theme IDs, legacy custom-map hashes, themed revisions, fallback palettes, texture lookup, cache invalidation, editor import and themed/legacy checkpoint restoration. Phase 8.2 adds 14 regression cases covering native opacity and dimensions, variant uniqueness, deterministic generator pixel parity, real terrain rendering, theme cache invalidation and protection of legacy files when generating new art. Phase 8.3 adds 24 regression cases covering geometry, wave selection, all new map checkpoint/spawn paths, legacy campaign rewards and achievements, new records, level button layout and records paging. The existing full-Campaign test now expects ten stages. Expected total: 377 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -673,7 +709,7 @@ python tools/build_release.py
 python tools/verify_release.py --artifacts
 ```
 
-PyInstaller 6.22.3 creates a one-directory application with a windowed launcher, icon and Windows version metadata. The build bundles assets and data, launches the frozen application from a temporary working directory with isolated save storage, loads and renders all five maps, decodes PNG/WAV resources and checks checkpoint save/restore, including Endless, Campaign and custom maps, and verifies statistics checkpoint persistence and dashboard rendering. The v2.0.0 smoke test also exercises a two-route custom Classic map with custom waves, exact schema-1 checkpoint preservation and migration, schema-2 restoration, and alternating route spawns. Phase 8.2 additionally requires every themed PNG and checks rendering and checkpoint restoration for all four new environments. A successful smoke test produces the release ZIP and SHA-256 checksum in `release/`. Intermediate files are under `build/release/`; these directories are ignored by Git. The smoke test does not replace interactive gameplay, real audio hardware or clean-machine testing.
+PyInstaller 6.22.3 creates a one-directory application with a windowed launcher, icon and Windows version metadata. The build bundles assets and data, launches the frozen application from a temporary working directory with isolated save storage, loads, renders and checks checkpoints on all ten built-in maps, decodes PNG/WAV resources and checks checkpoint save/restore, including Endless, Campaign and custom maps, and verifies statistics checkpoint persistence and dashboard rendering. The v2.0.0 smoke test also exercises a two-route custom Classic map with custom waves, exact schema-1 checkpoint preservation and migration, schema-2 restoration, and alternating route spawns. Phase 8.2 additionally requires every themed PNG and checks rendering and checkpoint restoration for all four new environments. A successful smoke test produces the release ZIP and SHA-256 checksum in `release/`. Intermediate files are under `build/release/`; these directories are ignored by Git. The smoke test does not replace interactive gameplay, real audio hardware or clean-machine testing.
 
 The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v2.0.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
 
@@ -716,7 +752,7 @@ For the v2.1.0 development cycle, use `development/v2.1.0` as an integration bra
 - Phase 7.10 (v2.0.0): Final testing, release metadata and distribution verification.
 - Phase 8.1 (v2.1.0 development): Environmental theme architecture.
 - Phase 8.2 (v2.1.0 development): Environmental artwork.
-- Planned Phase 8.3: Battlefield expansion.
+- Phase 8.3 (v2.1.0 development): Battlefield expansion.
 - Planned Phase 8.4: Environmental decorations.
 - Planned Phase 8.5: Custom map editor expansion.
 - Planned Phase 8.6: Balance and compatibility.
@@ -751,6 +787,15 @@ For the v2.1.0 development cycle, use `development/v2.1.0` as an integration bra
 - Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
+
+### Unreleased — Phase 8.3
+
+- Add five themed built-in maps, five ten-wave configurations and dual/triple-route challenges.
+- Expand the level selector to ten maps and page the Records screen in sets of five, with arrow-key navigation.
+- Extend Campaign to ten sequential stages, preserve earlier unlocks and best stars, and retain original achievement requirements.
+- Exercise rendering and checkpoint restoration for all ten maps in release smoke testing.
+- Add 24 regression cases and update the existing full-Campaign test.
+- Retain original map/wave files, player schema 2 and v2.0.0 release metadata.
 
 ### Unreleased — Phase 8.2
 

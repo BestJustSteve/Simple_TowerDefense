@@ -1,0 +1,65 @@
+{
+  "id": "level_07",
+  "name": "Dune Corridor",
+  "description": "Two separate sandy approaches reward distributed defenses.",
+  "theme": "desert",
+  "columns": 26,
+  "rows": 16,
+  "tile_size": 40,
+  "starting_gold": 350,
+  "starting_lives": 24,
+  "path": [
+    [
+      0,
+      3
+    ],
+    [
+      7,
+      3
+    ],
+    [
+      7,
+      6
+    ],
+    [
+      18,
+      6
+    ],
+    [
+      18,
+      2
+    ],
+    [
+      25,
+      2
+    ]
+  ],
+  "additional_paths": [
+    [
+      [
+        0,
+        12
+      ],
+      [
+        12,
+        12
+      ],
+      [
+        12,
+        10
+      ],
+      [
+        22,
+        10
+      ],
+      [
+        22,
+        14
+      ],
+      [
+        25,
+        14
+      ]
+    ]
+  ]
+}
