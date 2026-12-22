@@ -21,8 +21,7 @@ def game(monkeypatch):
 def test_store_round_trip(tmp_path):
     store = persistence.Store(tmp_path)
     assert store.write("checkpoint", {"gold": 42})
-    assert store.read("checkpoint") == {"schema": 1, "gold": 42}
-
+    assert store.read("checkpoint") == {"schema": 2, "gold": 42}
 
 def test_corrupt_json(tmp_path):
     (tmp_path / "checkpoint.json").write_text("{", encoding="utf-8")

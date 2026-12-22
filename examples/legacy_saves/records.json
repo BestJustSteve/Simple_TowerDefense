@@ -1,0 +1,11 @@
+{
+  "levels": {
+    "level_01.json": {
+      "waves": 5,
+      "kills": 31,
+      "winning_gold": 0,
+      "victory": false
+    }
+  },
+  "schema": 1
+}

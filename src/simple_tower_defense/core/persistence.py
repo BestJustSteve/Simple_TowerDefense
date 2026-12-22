@@ -1,65 +1,18 @@
 """Versioned, atomic local game checkpoints and preferences."""
 
-import json
-import os
-import tempfile
-from pathlib import Path
+import os as os
+import tempfile as tempfile
 
 from simple_tower_defense import settings
 from simple_tower_defense.core import campaign, custom_maps, difficulty, endless, statistics
+from simple_tower_defense.core.save_store import Store as VersionedStore
+from simple_tower_defense.core.save_store import save_directory
 from simple_tower_defense.entities.tower import TARGETING
 
 
-def save_directory():
-    override = os.environ.get("SIMPLE_TOWER_DEFENSE_SAVE_DIR")
-    if override:
-        return Path(override)
-    base = os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_DATA_HOME")
-    return (Path(base) if base else Path.home() / ".local/share") / "SimpleTowerDefense"
-
-
-class Store:
+class Store(VersionedStore):
     def __init__(self, directory=None):
-        self.directory = Path(directory) if directory is not None else save_directory()
-
-    def read(self, name):
-        try:
-            data = json.loads((self.directory / f"{name}.json").read_text(encoding="utf-8"))
-            if isinstance(data, dict) and data.get("schema") == 1:
-                return data
-        except (OSError, ValueError):
-            pass
-        return None
-
-    def write(self, name, data):
-        path = self.directory / f"{name}.json"
-        temporary = None
-        try:
-            self.directory.mkdir(parents=True, exist_ok=True)
-            with tempfile.NamedTemporaryFile(
-                mode="w", encoding="utf-8", dir=self.directory, delete=False
-            ) as file:
-                temporary = Path(file.name)
-                json.dump({**data, "schema": 1}, file, indent=2, allow_nan=False)
-                file.flush()
-                os.fsync(file.fileno())
-            os.replace(temporary, path)
-            return True
-        except (OSError, ValueError):
-            return False
-        finally:
-            if temporary is not None:
-                try:
-                    temporary.unlink(missing_ok=True)
-                except OSError:
-                    pass
-
-    def clear(self, name):
-        try:
-            (self.directory / f"{name}.json").unlink(missing_ok=True)
-            return True
-        except OSError:
-            return False
+        super().__init__(directory if directory is not None else save_directory())
 
 
 def capture(game):
