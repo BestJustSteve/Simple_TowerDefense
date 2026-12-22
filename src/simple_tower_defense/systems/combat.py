@@ -1,7 +1,7 @@
 """CombatMixin extracted from Game without changing gameplay."""
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import difficulty, endless, statistics
+from simple_tower_defense.core import difficulty, endless, enemy_abilities, statistics
 
 
 class CombatMixin:
@@ -13,7 +13,8 @@ class CombatMixin:
             else:
                 wave = self.waves[self.wave - 1]
                 enemies = self.enemy_types
-            self.spawner.start_wave(wave, enemies)
+            advanced = enemy_abilities.configure_wave(enemies, self.wave)
+            self.spawner.start_wave(wave, advanced)
             self.wave_active = True
             self.audio.play("wave")
 

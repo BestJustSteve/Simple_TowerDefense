@@ -5,6 +5,7 @@ import math
 import pygame
 
 from simple_tower_defense import settings
+from simple_tower_defense.core.enemy_abilities import AbilityState
 from simple_tower_defense.ui.sprites import draw_enemy_sprite
 
 
@@ -20,6 +21,7 @@ class Enemy:
         heal_rate=0.0,
         heal_range=0.0,
         kind="grunt",
+        ability=None,
     ):
         if len(waypoints) < 2 or health <= 0 or speed <= 0 or not 0 <= armor < 1:
             raise ValueError("Invalid enemy configuration.")
@@ -27,6 +29,7 @@ class Enemy:
         self.position = self.waypoints[0].copy()
         self.waypoint_index = 1
         self.health = self.max_health = health
+        self.abilities = AbilityState(ability, health)
         self.speed, self.reward, self.armor = speed, reward, armor
         self.color = color
         self.kind = kind
@@ -41,10 +44,12 @@ class Enemy:
 
     def take_damage(self, damage):
         if damage > 0:
-            self.health = max(0, self.health - max(1, math.floor(damage * (1 - self.armor))))
+            reduced = max(1, math.floor(damage * (1 - self.armor)))
+            self.health = max(0, self.health - self.abilities.absorb(reduced))
 
     def slow(self, factor, duration):
         if duration > 0 and 0 < factor < 1:
+            factor = self.abilities.adjust_slow(factor)
             self.slow_factor = min(self.slow_factor, factor)
             self.slow_remaining = max(self.slow_remaining, duration)
 
@@ -64,8 +69,10 @@ class Enemy:
         if not self.is_alive or self.reached_exit:
             return
         dt = max(0.0, delta_time)
+        self.health = self.abilities.regenerate(self.health, self.max_health, dt)
         slowed = min(dt, self.slow_remaining)
-        movement = self.speed * (slowed * self.slow_factor + dt - slowed)
+        speed = self.speed * self.abilities.speed_multiplier(self.health, self.max_health)
+        movement = speed * (slowed * self.slow_factor + dt - slowed)
         self.slow_remaining = max(0.0, self.slow_remaining - dt)
         if not self.slow_remaining:
             self.slow_factor = 1.0
@@ -98,3 +105,15 @@ class Enemy:
             settings.HEALTH_COLOR,
             (x - 15, y - 22, int(30 * self.health / self.max_health), 5),
         )
+        state = self.abilities
+        if state.shield > 0:
+            pygame.draw.rect(screen, (32, 48, 63), (x - 15, y - 27, 30, 3))
+            width = max(1, int(30 * state.shield / state.max_shield))
+            pygame.draw.rect(screen, (85, 192, 255), (x - 15, y - 27, width, 3))
+        if state.profile.slow_resistance:
+            pygame.draw.circle(screen, (100, 200, 250), (x + 17, y - 19), 3)
+        if state.profile.regen_fraction:
+            color = (112, 225, 135) if state.regen_wait == 0 else (92, 135, 98)
+            pygame.draw.circle(screen, color, (x + 17, y - 19), 3)
+        if state.is_enraged(self.health, self.max_health):
+            pygame.draw.circle(screen, (249, 132, 67), (x, y), 18, 2)

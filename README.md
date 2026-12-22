@@ -10,10 +10,12 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 ## Development Status
 
 - Version: 1.5.0
-- Milestone: Phase 7.4 — Advanced Tower Mechanics (v2.0.0 development)
+- Milestone: Phase 7.5 — Advanced Enemy Mechanics (v2.0.0 development)
 - Status: Unreleased development work based on v1.5.0. The package and Windows build metadata remain at 1.5.0 until the final v2.0.0 release milestone. Do not tag or publish intermediate development builds.
 
 ## Features
+
+- Four deterministic late-wave enemy abilities: Guard shields, Tank slow resistance, Healer self-regeneration and Boss enrage.
 
 - Fourteen optional endgame tower specializations: two mutually exclusive upgrade paths per tower, with hover previews, persistent checkpoint state and tracked upgrade spending.
 
@@ -280,6 +282,23 @@ The initial specialization balance is a development proposal and requires extend
 | Boss | 1500 | 45 | 150 | 35% armor |
 | Guard | 220 | 95 | 24 | 20% armor |
 
+### Advanced enemy abilities (Phase 7.5)
+
+Existing enemies receive additional abilities at specific wave thresholds in Classic, Endless and Campaign, including custom-map Classic and Endless runs. Abilities are based on the current wave number, not the map or difficulty. Wave composition, base enemy stats, rewards, sprite names and spawn intervals are unchanged. Ability profiles are applied after difficulty and Endless health scaling.
+
+| Enemy | Unlock wave | Ability | Visual indicator |
+|---|---:|---|---|
+| Guard | 5 | Non-recharging energy shield equal to 20% of scaled maximum HP, rounded up | Blue strip above HP while shield remains |
+| Tank | 6 | 50% resistance to slow strength; duration unchanged | Small cyan dot near HP |
+| Healer | 7 | Regenerates 2% of scaled maximum HP per second after 2 seconds without being hit | Green dot, muted during delay |
+| Boss | 10 | 25% extra movement speed at or below 40% HP | Orange ring while enraged |
+
+An ability applies only if that enemy is actually part of a wave. Earlier occurrences of the same enemy retain the original mechanics. Grunts and Runners have no added ability.
+
+Armor is applied first, then the shield absorbs the reduced damage, and only overflow reduces health. Shield loss is not counted as HP damage by statistics, does not block slow effects, and cannot be regenerated or restored by ally healing. Tank resistance transforms a 45% slow into a 22.5% slow; the original duration still applies. Regeneration resets its two-second delay after positive damage and cannot resurrect dead enemies or overfill HP. Healers continue their existing ally-healing ability as well. Boss enrage is threshold-based, not permanent: healing above 40% HP restores normal speed; existing slows still apply to the modified speed.
+
+Each enemy owns independent mutable ability state. No active-wave serialization is added: the abilities and their initial state are recreated deterministically on spawning after restoring an existing wave-boundary checkpoint. Existing checkpoint and preference schemas, kills, rewards, achievements, wave definitions and tower specialization fields are preserved. Direct construction of an Enemy without an ability profile retains the original behavior. The additional enemy difficulty is a balancing proposal; test extended sessions before release.
+
 ## Difficulty and Targeting
 
 | Mode | Starting gold | Lives | Enemy HP | Enemy speed | Spawn interval | Wave bonus |
@@ -310,14 +329,15 @@ The First Stand and Crossroads use the original ten waves. Serpentine adds runne
 | 9 | 18 | 15 | 8 | 4 | 0 |
 | 10 | 20 | 15 | 10 | 5 | 1 |
 
-## Architecture (Phases 7.1–7.4)
+## Architecture (Phases 7.1–7.5)
 
 `Game` remains the application facade and owner of the current session state. Its existing callable methods are inherited from three narrowly scoped mixins rather than duplicated or rewritten. This is an incremental extraction, not a fully independent simulation engine: the mixins still use the shared `Game` state and are not intended to be instantiated on their own.
 
 | Module | Responsibility |
 |---|---|
 | `game.py` | Initialization, session reset, event dispatch, checkpoint coordination, result recording and main loop |
-| `systems/combat.py` | Wave start, enemy/tower/projectile updates, enemy resolution and wave completion |
+| `systems/combat.py` | Wave start, enemy-ability assignment, combat updates, enemy resolution and wave completion |
+| `core/enemy_abilities.py` | Immutable ability profiles and per-enemy defensive state |
 | `systems/tower_actions.py` | Selection, unlock restrictions, construction, upgrades, specializations and selling |
 | `core/specializations.py` | Immutable tower specialization profiles |
 | `ui/battlefield_renderer.py` | HUD, sidebar, placement preview and frame rendering |
@@ -327,7 +347,7 @@ The First Stand and Crossroads use the original ten waves. Serpentine adds runne
 | `core/persistence.py` | Save, restore and record logic, including optional tower specialization |
 | `ui/menu.py` | Navigation, menu rendering and display controls |
 
-The simulation sequence remains effects → enemies → towers → projectiles → enemy resolution → wave resolution. Results, statistics and checkpoint cleanup remain coordinated by `Game`. Phases 7.1–7.3 preserve gameplay rules. Phase 7.4 introduces optional paid tower specialization profiles and checkpoint fields without changing the schema number, base tower stats, resource paths, audio or existing save handling. Existing tests remain regression requirements.
+The simulation sequence remains effects → enemies → towers → projectiles → enemy resolution → wave resolution. Results, statistics and checkpoint cleanup remain coordinated by `Game`. Phases 7.1–7.3 preserve gameplay rules. Phase 7.4 introduces optional paid tower specialization profiles and checkpoint fields. Phase 7.5 assigns late-wave enemy abilities after scaling without altering wave counts, base configurations, checkpoint schemas, or resources. Existing tests remain regression requirements.
 
 ## Project Structure
 
@@ -362,6 +382,7 @@ Simple_TowerDefense/
 │   │   ├── custom_maps.py
 │   │   ├── statistics.py
 │   │   ├── specializations.py
+│   │   ├── enemy_abilities.py
 │   │   ├── game_map.py
 │   │   ├── tower_config.py
 │   │   └── wave_config.py
@@ -402,7 +423,9 @@ Simple_TowerDefense/
 │   ├── test_game_architecture.py
 │   ├── test_battlefield_visuals.py
 │   ├── test_display.py
-│   └── test_specializations.py (plus existing test modules)
+│   ├── test_specializations.py
+│   ├── test_enemy_abilities.py
+│   └── test_enemy_abilities_integration.py (plus existing test modules)
 ├── tools/
 │   ├── build_release.py
 │   ├── release_launcher.py
@@ -451,7 +474,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Expected total: 191 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Expected total: 210 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -474,7 +497,7 @@ PyInstaller 6.22.3 creates a one-directory application with a windowed launcher,
 
 The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v1.5.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
 
-The preceding workflow and release metadata still describe v1.5.0. For Phases 7.1–7.4, local builds are development-only smoke tests. Do not recreate the v1.5.0 tag or create a v2.0.0 tag until the final release preparation milestone updates all version metadata and validates the complete product.
+The preceding workflow and release metadata still describe v1.5.0. For Phases 7.1–7.5, local builds are development-only smoke tests. Do not recreate the v1.5.0 tag or create a v2.0.0 tag until the final release preparation milestone updates all version metadata and validates the complete product.
 
 The build uses PyInstaller's frozen resource directory for read-only assets and the existing user data directory for saves. No changes to the checkpoint schema are required. See `RELEASE_NOTES.md` and `THIRD_PARTY_NOTICES.md`.
 
@@ -505,9 +528,12 @@ For the v2.0.0 development cycle, use `development/v2.0.0` as an integration bra
 - Phase 7.2 (unreleased): Graphical overhaul.
 - Phase 7.3 (unreleased): Responsive UI and resolution settings.
 - Phase 7.4 (unreleased): Advanced tower specializations.
-- Planned Phases 7.5–7.10: Advanced enemies, multiple paths, wave editor, performance/balance, migrations and release.
+- Phase 7.5 (unreleased): Advanced enemy abilities.
+- Planned Phases 7.6–7.10: Multiple paths, wave editor, performance/balance, migrations and release.
 
 ## Known Limitations
+
+- Late-wave enemy ability values require balance playtesting; splitting enemies, new enemy archetypes and elemental resistances are not included.
 
 - Specialization bonuses require balance playtesting. No respec, support auras or new status effects yet.
 
@@ -533,6 +559,15 @@ For the v2.0.0 development cycle, use `development/v2.0.0` as an integration bra
 - Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
+
+### Unreleased — Phase 7.5
+
+- Added Guard shields, Tank slow resistance, Healer self-regeneration and Boss enrage at deterministic wave thresholds.
+- Added independent ability state and health indicators.
+- Applied abilities after difficulty and Endless scaling without changing wave composition.
+- Preserved actual HP damage accounting, rewards and wave-boundary checkpoint compatibility.
+- Added nineteen regression cases.
+- Retained version 1.5.0 during v2.0.0 development.
 
 ### Unreleased — Phase 7.4
 
