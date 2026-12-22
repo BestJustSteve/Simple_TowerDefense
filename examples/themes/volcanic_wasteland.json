@@ -1,0 +1,59 @@
+{
+  "name": "Volcanic Wasteland Test",
+  "theme": "volcanic_wasteland",
+  "columns": 26,
+  "rows": 16,
+  "tile_size": 40,
+  "starting_gold": 250,
+  "starting_lives": 20,
+  "path": [
+    [
+      0,
+      3
+    ],
+    [
+      8,
+      3
+    ],
+    [
+      8,
+      6
+    ],
+    [
+      25,
+      6
+    ]
+  ],
+  "additional_paths": [
+    [
+      [
+        0,
+        12
+      ],
+      [
+        25,
+        12
+      ]
+    ]
+  ],
+  "waves": [
+    {
+      "interval": 0.8,
+      "groups": [
+        {
+          "enemy": "grunt",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "interval": 0.6,
+      "groups": [
+        {
+          "enemy": "runner",
+          "count": 8
+        }
+      ]
+    }
+  ]
+}

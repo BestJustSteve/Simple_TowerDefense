@@ -10,10 +10,12 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 ## Development Status
 
 - Version: 2.0.0
-- Milestone: Phase 7.10 — Final testing and v2.0.0 release preparation
-- Status: v2.0.0 release source. Publication is pending completion of the release checklist and GitHub release review; see the Releases page for availability.
+- Milestone: Phase 8.1 — Environmental theme architecture (v2.1.0 development)
+- Status: v2.0.0 is published. This branch contains unreleased v2.1.0 development changes. Package, Windows and release workflow metadata remain at 2.0.0 until final release preparation.
 
 ## Features
+
+- Configurable cosmetic environmental themes with themed terrain asset lookup, colored fallback rendering, theme-aware caches and backward-compatible custom-map identity.
 
 - Schema-2 player-document storage, lazy backward-compatible migration, checksum validation, protected legacy originals, rolling backups and explicit recovery tooling.
 
@@ -58,6 +60,47 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 
 - Original sound effects, looping menu and battle music, result jingles and persistent volume controls.
 - Single-slot checkpoints, automatic saves, persistent preferences and per-level records.
+
+## Environmental Themes (Phase 8.1)
+
+The battlefield now resolves an optional top-level JSON `theme` identifier through a centralized, immutable Python registry. Themes are cosmetic: tile dimensions, paths, tower placement, enemy stats, economy, wave definitions and campaign unlocks are unchanged. All five built-in battlefields retain their original Grasslands artwork.
+
+| Theme ID | Environment | Phase 8.1 rendering |
+|---|---|---|
+| `grasslands` | Grasslands | Original terrain PNGs |
+| `woodlands` | Woodlands | Forest green and woodland brown palette |
+| `desert` | Desert | Sand and sandstone palette |
+| `frozen_highlands` | Frozen Highlands | Snow and icy blue palette |
+| `volcanic_wasteland` | Volcanic Wasteland | Dark basalt and ember-brown palette |
+
+A missing `theme` defaults to Grasslands. Explicit unregistered IDs, nulls and other invalid values are rejected. Default Grasslands is omitted from canonical custom-map JSON, so adding or omitting the default does not change legacy content-derived filenames or checkpoint references. A non-default theme is saved in the canonical JSON and changes the map identifier; prior versions of the map remain in the library. Do not modify immutable saved maps in place.
+
+The default theme continues to load `grass_0.png`–`grass_3.png` and `path_0.png`–`path_3.png`. Other themes use the same names prefixed by their registered ID, for example `desert_grass_0.png` and `desert_path_0.png`. Missing theme artwork intentionally uses the theme's solid ground, road and grid colors, not the Grasslands PNGs. Spawn/exit markers, tower and enemy artwork remain shared across themes. Road shoulder overlays use the theme's color and keep connected route edges open. The static terrain cache distinguishes themes even if the same board object is reused.
+
+### Try the five theme examples
+
+The `examples/themes/` folder contains five importable custom maps with identical route geometry, starting resources and two sample Classic waves. They are demonstration maps, not additional built-in campaign stages. Use an isolated save directory to avoid replacing a normal single-slot checkpoint:
+
+```powershell
+$previousSaveDir = $env:SIMPLE_TOWER_DEFENSE_SAVE_DIR
+$env:SIMPLE_TOWER_DEFENSE_SAVE_DIR = Join-Path $env:TEMP ("STD-ThemeTest-" + [guid]::NewGuid())
+$inbox = Join-Path $env:SIMPLE_TOWER_DEFENSE_SAVE_DIR "map_imports"
+New-Item -ItemType Directory -Path $inbox -Force
+Copy-Item .\examples\themes\*.json $inbox
+python main.py
+```
+
+Open the map editor, choose Import JSON files and then Next saved map. The editor retains the imported theme when loading, saving and playing, and displays its palette and name. Choose Play Classic to inspect the battlefield; complete the two waves or save and resume at a wave boundary. Cycle through the remaining examples. Close the game before restoring the prior environment variable:
+
+```powershell
+if ($null -eq $previousSaveDir) {
+    Remove-Item Env:\SIMPLE_TOWER_DEFENSE_SAVE_DIR
+} else {
+    $env:SIMPLE_TOWER_DEFENSE_SAVE_DIR = $previousSaveDir
+}
+```
+
+New artwork is planned for Phase 8.2, additional built-in maps for Phase 8.3 and an in-editor theme selector and full preview for Phase 8.5. Phase 8.1 supports JSON-driven theme selection only. The save schema remains 2. Existing v2.0.0 custom-map hashes and built-in progress remain compatible; non-default-themed custom-map revisions require the newer game, since older releases do not recognize theme metadata.
 
 ## Graphical Overhaul (Phase 7.2)
 
@@ -176,7 +219,7 @@ Custom sequences are used only for Classic custom maps. Endless ignores the embe
 
 ## Download and Play (Windows x64)
 
-Once published, obtain `Simple_TowerDefense_v2.0.0_Windows_x64.zip` and `SHA256SUMS.txt` from the [GitHub Releases page](https://github.com/BestJustSteve/Simple_TowerDefense/releases). No Python installation is required. Extract the entire ZIP, open the `SimpleTowerDefense` folder, and double-click `SimpleTowerDefense.exe`. Keep `_internal` alongside the executable. The executable is unsigned; Windows may show a reputation warning. Verify the origin and checksum before running.
+For the published stable v2.0.0 release, obtain `Simple_TowerDefense_v2.0.0_Windows_x64.zip` and `SHA256SUMS.txt` from the [GitHub Releases page](https://github.com/BestJustSteve/Simple_TowerDefense/releases). No Python installation is required. Extract the entire ZIP, open the `SimpleTowerDefense` folder, and double-click `SimpleTowerDefense.exe`. Keep `_internal` alongside the executable. The executable is unsigned; Windows may show a reputation warning. Verify the origin and checksum before running.
 
 From PowerShell in the download directory:
 
@@ -477,6 +520,7 @@ Simple_TowerDefense/
 │   ├── core/
 │   │   ├── save_migrations.py
 │   │   ├── save_store.py
+│   │   ├── themes.py
 │   │   ├── custom_waves.py
 │   │   ├── difficulty.py
 │   │   ├── persistence.py
@@ -538,7 +582,8 @@ Simple_TowerDefense/
 │   ├── test_performance_integration.py
 │   ├── test_save_migrations.py
 │   ├── test_save_migration_integration.py
-│   └── test_release_verification.py (plus existing test modules)
+│   ├── test_release_verification.py
+│   └── test_themes.py (plus existing test modules)
 ├── tools/
 │   ├── verify_release.py
 │   ├── manage_saves.py
@@ -591,7 +636,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Twenty-six Phase 7.8 cases cover ordered spatial queries, adaptive thresholds, bounded metrics, targeting parity, healing parity, direct and multi-target impacts, terrain cache invalidation and diagnostics. Twenty-seven Phase 7.9 cases cover schema migration, exact backups, checksums, corrupted/future documents, write failures, explicit recovery, preferences, statistics and custom-map checkpoint compatibility. Five Phase 7.10 release-verification cases cover metadata alignment, archive structure, checksum mismatch, missing release notes and invalid manifest filenames. Expected total: 315 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Twenty-six Phase 7.8 cases cover ordered spatial queries, adaptive thresholds, bounded metrics, targeting parity, healing parity, direct and multi-target impacts, terrain cache invalidation and diagnostics. Twenty-seven Phase 7.9 cases cover schema migration, exact backups, checksums, corrupted/future documents, write failures, explicit recovery, preferences, statistics and custom-map checkpoint compatibility. Five Phase 7.10 release-verification cases cover metadata alignment, archive structure, checksum mismatch, missing release notes and invalid manifest filenames. Phase 8.1 adds 24 regression cases covering default map compatibility, accepted and invalid theme IDs, legacy custom-map hashes, themed revisions, fallback palettes, texture lookup, cache invalidation, editor import and themed/legacy checkpoint restoration. Expected total: 339 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -616,13 +661,13 @@ PyInstaller 6.22.3 creates a one-directory application with a windowed launcher,
 
 The `Windows Release` GitHub Actions workflow supports manual builds and runs on tag `v2.0.0`. It validates source, builds and smoke-tests on Windows x64, and uploads the ZIP and checksum as an artifact. A successful tag build creates a draft GitHub release. Review the draft and test the archive on a Windows computer without Python before publishing. Confirm project licensing and third-party distribution obligations first. Do not commit generated executables or credentials.
 
-Release verification checks the package, application, Windows version information, release workflow, README and release notes. Artifact verification checks the SHA-256 manifest, ZIP integrity and expected bundle paths; it does not authenticate the publisher or replace executable testing. Complete [the release checklist](docs/RELEASE_CHECKLIST.md) before tagging or publishing. Do not recreate the v1.5.0 tag.
+During Phase 8 development, local builds are development-only smoke tests, although the version remains 2.0.0; never replace the published v2.0.0 artifacts. Release verification checks the package, application, Windows version information, release workflow, README and release notes. Artifact verification checks the SHA-256 manifest, ZIP integrity and expected bundle paths; it does not authenticate the publisher or replace executable testing. Complete [the release checklist](docs/RELEASE_CHECKLIST.md) before tagging or publishing. Do not recreate the v1.5.0 or v2.0.0 tags.
 
 The build uses PyInstaller's frozen resource directory for read-only assets and the existing user data directory for saves. Phase 7.9 recognizes legacy schema-1 and current schema-2 player documents. See `RELEASE_NOTES.md` and `THIRD_PARTY_NOTICES.md`.
 
 ## Development Workflow
 
-For the v2.0.0 development cycle, use `development/v2.0.0` as an integration branch based on the published v1.5.0 baseline. Create short-lived feature branches from it; validate locally, commit and push, open a pull request targeting the integration branch, verify push CI and merge. The existing pull-request workflow targets main, so integration-branch PRs rely on push CI unless workflow filters are explicitly expanded later. Merge the final release branch into the integration branch, then open a pull request from development/v2.0.0 to main. Tag the validated main commit only after all release gates pass.
+For the v2.1.0 development cycle, use `development/v2.1.0` as an integration branch based on the published v2.0.0 tag. Create short-lived feature branches from it; validate locally, commit and push, open a pull request targeting the integration branch, verify push CI and merge. The existing pull-request workflow targets main, so integration-branch PRs rely on push CI unless workflow filters are explicitly expanded later. Keep main and the v2.0.0 release stable. Do not create or overwrite a release tag until the final v2.1.0 release milestone updates the metadata and validates the complete product.
 
 ## Development Roadmap
 
@@ -653,8 +698,17 @@ For the v2.0.0 development cycle, use `development/v2.0.0` as an integration bra
 - Phase 7.8 (v2.0.0): Performance optimization and balance review.
 - Phase 7.9 (v2.0.0): Save migrations and compatibility.
 - Phase 7.10 (v2.0.0): Final testing, release metadata and distribution verification.
+- Phase 8.1 (v2.1.0 development): Environmental theme architecture.
+- Planned Phase 8.2: Environmental artwork.
+- Planned Phase 8.3: Battlefield expansion.
+- Planned Phase 8.4: Environmental decorations.
+- Planned Phase 8.5: Custom map editor expansion.
+- Planned Phase 8.6: Balance and compatibility.
+- Planned Phase 8.7: Final testing and v2.1.0 release.
 
 ## Known Limitations
+
+- Non-Grasslands themes use fallback palettes until Phase 8.2 artwork is added. Theme selection is currently through map JSON; the editor preserves the imported theme but cannot yet change it interactively.
 
 - Late-wave enemy ability values require balance playtesting; splitting enemies, new enemy archetypes and elemental resistances are not included.
 
@@ -681,6 +735,15 @@ For the v2.0.0 development cycle, use `development/v2.0.0` as an integration bra
 - Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
+
+### Unreleased — Phase 8.1
+
+- Add immutable registry for five cosmetic environmental themes with safe asset naming.
+- Preserve default/legacy map hashes and store non-default theme IDs in custom-map revisions.
+- Integrate themed fallback colors, textures, road shoulders and terrain cache invalidation.
+- Preserve themes when importing, editing, saving and restoring custom maps.
+- Add five example maps and theme regression coverage.
+- Preserve v2.0.0 package and distribution metadata until final v2.1.0 release preparation.
 
 ### 2.0.0 — Phase 7.10
 
