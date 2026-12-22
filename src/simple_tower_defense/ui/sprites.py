@@ -40,27 +40,37 @@ def draw_terrain(screen: pygame.Surface, game_map) -> None:
     game_map.draw(screen)
     size = game_map.tile_size
     path = set(game_map.path_tiles)
-    spawn, exit_tile = tuple(game_map.path[0]), tuple(game_map.path[-1])
+    spawns = getattr(game_map, "spawn_tiles", {tuple(game_map.path[0])})
+    exits = getattr(game_map, "exit_tiles", {tuple(game_map.path[-1])})
+    tile_routes = getattr(game_map, "tile_routes", {})
     for y in range(game_map.rows):
         for x in range(game_map.columns):
             position = (x, y)
             is_road = position in path
             kind = "path" if is_road else "grass"
             name = f"{kind}_{(x * 17 + y * 31 + x * y) % 4}"
-            if position == spawn:
+            if position in spawns:
                 name = "spawn"
-            elif position == exit_tile:
+            elif position in exits:
                 name = "exit"
             image = sprite(name, size)
             dest = (x * size, settings.HUD_HEIGHT + y * size)
             if image is not None:
                 screen.blit(image, dest)
+            elif is_road and len(getattr(game_map, "routes", [])) > 1:
+                color = settings.PATH_COLOR
+                if position in spawns:
+                    color = settings.SPAWN_COLOR
+                elif position in exits:
+                    color = settings.EXIT_COLOR
+                pygame.draw.rect(screen, color, (*dest, size, size))
             if is_road:
+                road = tile_routes.get(position, path)
                 edges = (
-                    (x, y - 1) not in path,
-                    (x + 1, y) not in path and position != exit_tile,
-                    (x, y + 1) not in path,
-                    (x - 1, y) not in path and position != spawn,
+                    (x, y - 1) not in road,
+                    (x + 1, y) not in road and position not in exits,
+                    (x, y + 1) not in road,
+                    (x - 1, y) not in road and position not in spawns,
                 )
                 screen.blit(route_border(size, edges), dest)
 

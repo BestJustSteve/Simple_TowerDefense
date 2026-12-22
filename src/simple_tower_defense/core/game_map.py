@@ -6,6 +6,7 @@ from pathlib import Path
 import pygame
 
 from simple_tower_defense import settings
+from simple_tower_defense.core import routes
 
 
 class GameMap:
@@ -28,6 +29,7 @@ class GameMap:
         self.validate()
 
         self.path_tiles = self.build_path_tiles()
+        routes.attach_routes(self, file_path)
 
     def validate(self) -> None:
         """Validate map dimensions and path coordinates."""
@@ -103,6 +105,9 @@ class GameMap:
         """Return path waypoints in screen coordinates."""
 
         return [self.grid_to_pixel(point) for point in self.path]
+
+    def get_routes(self):
+        return routes.pixel_routes(self)
 
     def is_buildable(self, position: tuple[int, int]) -> bool:
         """Determine whether a tile permits construction."""

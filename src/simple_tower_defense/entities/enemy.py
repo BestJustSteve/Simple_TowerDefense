@@ -26,6 +26,10 @@ class Enemy:
         if len(waypoints) < 2 or health <= 0 or speed <= 0 or not 0 <= armor < 1:
             raise ValueError("Invalid enemy configuration.")
         self.waypoints = [pygame.Vector2(point) for point in waypoints]
+        self.remaining_lengths = [0.0] * len(self.waypoints)
+        for i in range(len(self.waypoints) - 2, -1, -1):
+            distance = self.waypoints[i].distance_to(self.waypoints[i + 1])
+            self.remaining_lengths[i] = self.remaining_lengths[i + 1] + distance
         self.position = self.waypoints[0].copy()
         self.waypoint_index = 1
         self.health = self.max_health = health
@@ -90,6 +94,15 @@ class Enemy:
             else:
                 self.position += direction.normalize() * movement
                 break
+
+    @property
+    def remaining_distance(self):
+        if self.reached_exit or self.waypoint_index >= len(self.waypoints):
+            return 0.0
+        return (
+            self.position.distance_to(self.waypoints[self.waypoint_index])
+            + self.remaining_lengths[self.waypoint_index]
+        )
 
     def draw(self, screen):
         if not self.is_alive or self.reached_exit:
