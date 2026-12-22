@@ -6,6 +6,52 @@ import tempfile
 from pathlib import Path
 
 
+def smoke_v2(game):
+    """Exercise multi-route custom waves and exact legacy-save migration."""
+    import json
+
+    from simple_tower_defense.core import persistence
+
+    editor = game.editor
+    editor.routes = [[]]
+    editor.active_route = 0
+    editor.path = [[0, 3], [25, 3]]
+    editor.add_route()
+    editor.path = [[0, 12], [25, 12]]
+    editor.wave_editor.load(
+        [
+            {"interval": 0.5, "groups": [{"enemy": "grunt", "count": 2}]},
+            {"interval": 1.0, "groups": [{"enemy": "boss", "count": 1}]},
+        ]
+    )
+    editor.play("Classic")
+    if len(game.waves) != 2 or game.waves[0].enemies != ("grunt", "grunt"):
+        raise RuntimeError("Custom wave smoke test failed.")
+    map_path = game.current_map
+    original_map = map_path.read_bytes()
+    checkpoint = game.store.path("checkpoint")
+    legacy = json.dumps({**persistence.capture(game), "schema": 1}).encode("utf-8")
+    # Only called inside smoke_test's isolated temporary save directory.
+    checkpoint.write_bytes(legacy)
+    if not game.continue_game() or checkpoint.read_bytes() != legacy:
+        raise RuntimeError("Legacy checkpoint read failed.")
+    if not game.store.migrate("checkpoint"):
+        raise RuntimeError("Legacy checkpoint migration failed.")
+    if game.store.status("checkpoint")[0] != "current" or not game.continue_game():
+        raise RuntimeError("Schema-2 checkpoint restore failed.")
+    if not any(p.read_bytes() == legacy for p in game.store.backups("checkpoint")):
+        raise RuntimeError("Legacy checkpoint backup missing.")
+    if game.current_map != map_path or map_path.read_bytes() != original_map:
+        raise RuntimeError("Custom-map identity changed during save migration.")
+    if len(game.waves) != 2:
+        raise RuntimeError("Custom wave checkpoint mismatch.")
+    game.render()
+    game.start_wave()
+    spawned = game.spawner.update(10000)
+    if len(spawned) != 2 or spawned[0].position.y == spawned[1].position.y:
+        raise RuntimeError("Multi-route spawning smoke test failed.")
+
+
 def smoke_test() -> None:
     """Load all maps and verify packaged graphics and audio."""
     os.environ["SDL_VIDEODRIVER"] = "dummy"
@@ -66,6 +112,7 @@ def smoke_test() -> None:
             game.statistics_screen.open()
             game.render()
             game.render()
+            smoke_v2(game)
         finally:
             pygame.quit()
 

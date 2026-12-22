@@ -2,7 +2,7 @@ name: Windows Release
 on:
   workflow_dispatch:
   push:
-    tags: ['v1.5.0']
+    tags: ['v2.0.0']
 permissions:
   contents: read
 jobs:
@@ -28,15 +28,18 @@ jobs:
           python -m ruff check .
           python -m ruff format . --check
           python -m pytest -v
+          python tools/verify_release.py
       - name: Build and smoke test
-        run: python tools/build_release.py
+        run: |
+          python tools/build_release.py
+          python tools/verify_release.py --artifacts
       - uses: actions/upload-artifact@v4
         with:
           name: Windows-x64-release
           path: release/*
           if-no-files-found: error
   draft-release:
-    if: github.ref == 'refs/tags/v1.5.0'
+    if: github.ref == 'refs/tags/v2.0.0'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -51,5 +54,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v1.5.0 release/* --verify-tag --draft \
-            --title 'Simple Tower Defense v1.5.0' --notes-file RELEASE_NOTES.md
+          gh release create v2.0.0 release/* --verify-tag --draft \
+            --title 'Simple Tower Defense v2.0.0' --notes-file RELEASE_NOTES.md
