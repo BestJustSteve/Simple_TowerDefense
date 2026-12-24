@@ -2,6 +2,7 @@
 
 from simple_tower_defense import settings
 from simple_tower_defense.core import (
+    challenges,
     difficulty,
     endless,
     enemy_abilities,
@@ -16,7 +17,10 @@ class CombatMixin:
     def start_wave(self):
         if not (self.wave_active or self.game_over or self.victory):
             if self.game_mode == "Endless":
-                wave = endless.generate_wave(self.wave, difficulty.PROFILES[self.difficulty][4])
+                interval = difficulty.PROFILES[self.difficulty][4]
+                wave = endless.generate_wave(
+                    self.wave, interval * challenges.interval_scale(self.modifiers)
+                )
                 enemies = endless.scale_health(self.enemy_types, self.wave)
             else:
                 wave = self.waves[self.wave - 1]
@@ -86,14 +90,15 @@ class CombatMixin:
         remaining = []
         for enemy in self.enemies:
             if not enemy.is_alive:
-                self.gold += enemy.reward
+                reward = challenges.income(enemy.reward, self.modifiers)
+                self.gold += reward
                 self.kills += 1
                 statistics.add(self.run_statistics, "kills")
-                statistics.add(self.run_statistics, "earned", enemy.reward)
+                statistics.add(self.run_statistics, "earned", reward)
                 self.audio.play("enemy_down")
                 self.effects.add("burst", enemy.position, enemy.color, 0.5, 30)
                 self.effects.add(
-                    "text", enemy.position, settings.GOLD_COLOR, 0.9, text=f"+{enemy.reward}g"
+                    "text", enemy.position, settings.GOLD_COLOR, 0.9, text=f"+{reward}g"
                 )
             elif enemy.reached_exit:
                 self.lives = max(0, self.lives - 1)
@@ -110,9 +115,10 @@ class CombatMixin:
         elif self.wave_active and not self.spawner.is_active and not self.enemies:
             self.wave_active = False
             self.support.finish_wave(False)
-            self.gold += difficulty.PROFILES[self.difficulty][5]
+            bonus = challenges.income(difficulty.PROFILES[self.difficulty][5], self.modifiers)
+            self.gold += bonus
             statistics.add(self.run_statistics, "waves")
-            statistics.add(self.run_statistics, "earned", difficulty.PROFILES[self.difficulty][5])
+            statistics.add(self.run_statistics, "earned", bonus)
             if self.game_mode != "Endless" and self.wave == len(self.waves):
                 self.victory = True
                 self.clear_selection()

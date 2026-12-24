@@ -3,7 +3,7 @@
 import pygame
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import difficulty, statistics, support
+from simple_tower_defense.core import challenges, statistics, support
 from simple_tower_defense.ui.menu import Screen
 
 
@@ -27,13 +27,16 @@ class SupportActionsMixin:
             return "Battle not active."
         if not self.wave_active:
             return "Start a wave first."
+        if key == "repair" and "no_repair" in self.modifiers:
+            return "Disabled by challenge."
         if self.support.points < support.POWERS[key].cost:
             return "Need more command points."
         if self.support.cooldowns[key] > 0:
             return "Ability cooling down."
         if (
             key == "repair"
-            and self.lives >= difficulty.resources(self.game_map, self.difficulty)[1]
+            and self.lives
+            >= challenges.resources(self.game_map, self.difficulty, self.modifiers)[1]
         ):
             return "Lives already full."
         if key == "overcharge" and not self.placement.towers:
@@ -102,11 +105,13 @@ class SupportActionsMixin:
                 self.effects.add("ring", enemy.position, (140, 230, 255), 0.5, 25)
             self.audio.play("frost")
         elif key == "repair":
-            cap = difficulty.resources(self.game_map, self.difficulty)[1]
+            cap = challenges.resources(self.game_map, self.difficulty, self.modifiers)[1]
             self.lives = min(cap, self.lives + support.REPAIR_LIVES)
             self.audio.play("upgrade")
         elif key == "reinforce":
-            gold = min(support.REINFORCEMENT_GOLD, 10**9 - self.gold)
+            gold = min(
+                challenges.income(support.REINFORCEMENT_GOLD, self.modifiers), 10**9 - self.gold
+            )
             self.gold += gold
             statistics.add(self.run_statistics, "earned", gold)
             self.audio.play("purchase")

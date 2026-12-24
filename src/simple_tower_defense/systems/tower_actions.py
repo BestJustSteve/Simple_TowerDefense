@@ -1,6 +1,6 @@
 """TowerActionsMixin extracted from Game without changing gameplay."""
 
-from simple_tower_defense.core import statistics
+from simple_tower_defense.core import challenges, statistics
 
 
 class TowerActionsMixin:
@@ -8,7 +8,9 @@ class TowerActionsMixin:
         self.selected_config = self.selected_tower = None
 
     def tower_available(self, tower_id):
-        return self.game_mode != "Campaign" or tower_id in self.campaign_towers
+        return challenges.tower_allowed(tower_id, self.modifiers) and (
+            self.game_mode != "Campaign" or tower_id in self.campaign_towers
+        )
 
     def select_tower_type(self, tower_id):
         if not self.tower_available(tower_id):
@@ -31,8 +33,15 @@ class TowerActionsMixin:
         self.audio.play("purchase")
         return True
 
+    def available_upgrade_cost(self, tower):
+        if tower and tower.level < challenges.max_level(self.modifiers):
+            return tower.upgrade_cost
+        return None
+
     def upgrade_selected(self):
-        if self.selected_tower is not None and not (self.game_over or self.victory):
+        if self.available_upgrade_cost(self.selected_tower) and not (
+            self.game_over or self.victory
+        ):
             before_gold = self.gold
             self.gold -= self.selected_tower.upgrade(self.gold)
             if self.gold < before_gold:
@@ -43,7 +52,11 @@ class TowerActionsMixin:
     def specialization_buttons(self):
         """Use two halves of the existing Upgrade button for the final choice."""
         tower = self.selected_tower
-        if tower is None or tower.specialization_cost is None:
+        if (
+            tower is None
+            or tower.specialization_cost is None
+            or challenges.max_level(self.modifiers) < 3
+        ):
             return ()
         left = self.upgrade_button.copy()
         left.width = (left.width - 4) // 2
@@ -54,7 +67,12 @@ class TowerActionsMixin:
 
     def specialize_selected(self, branch):
         """Apply an affordable specialization and record it as an upgrade."""
-        if self.selected_tower is None or self.game_over or self.victory:
+        if (
+            self.selected_tower is None
+            or self.game_over
+            or self.victory
+            or challenges.max_level(self.modifiers) < 3
+        ):
             return False
         tower = self.selected_tower
         cost = tower.specialize(branch, self.gold)

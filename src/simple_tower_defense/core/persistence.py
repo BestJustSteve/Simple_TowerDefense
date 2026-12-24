@@ -6,6 +6,7 @@ import tempfile as tempfile
 from simple_tower_defense import settings
 from simple_tower_defense.core import (
     campaign,
+    challenges,
     custom_maps,
     difficulty,
     endless,
@@ -31,6 +32,7 @@ def capture(game):
         "support": game.support.capture(),
         "difficulty": game.difficulty,
         "game_mode": game.game_mode,
+        "modifiers": list(game.modifiers),
         "gold": game.gold,
         "lives": game.lives,
         "wave": game.wave,
@@ -73,6 +75,7 @@ def restore(game, data):
         game_mode = data.get("game_mode", "Classic")
         if game_mode not in endless.MODES:
             return False
+        modifiers = challenges.validate(data.get("modifiers", []), data["map"], game_mode)
         if mode not in difficulty.PROFILES:
             return False
         if game_mode == "Campaign" and data["map"] not in campaign.unlocked_stages(
@@ -100,7 +103,7 @@ def restore(game, data):
         )
         if not (
             integer(data["gold"], 0, 10**9)
-            and integer(data["lives"], 1, difficulty.resources(board, mode)[1])
+            and integer(data["lives"], 1, challenges.resources(board, mode, modifiers)[1])
             and integer(data["wave"], 1, max_wave)
             and integer(data["kills"], 0, 10**9)
             and isinstance(data["towers"], list)
@@ -115,11 +118,13 @@ def restore(game, data):
                 tile[1], 0, board.rows - 1
             ):
                 return False
-            if not integer(entry["level"], 1, 3):
+            if not integer(entry["level"], 1, challenges.max_level(modifiers)):
                 return False
             if game_mode == "Campaign" and entry["type"] not in campaign.unlocked_towers(
                 game.store.read("records")
             ):
+                return False
+            if not challenges.tower_allowed(entry["type"], modifiers):
                 return False
             config = game.tower_configs[entry["type"]]
             tower = placement.place(tuple(tile), config, config.cost)
@@ -138,7 +143,7 @@ def restore(game, data):
                     return False
     except (KeyError, TypeError, ValueError, OSError):
         return False
-    game.reset_level(path, mode, game_mode)
+    game.reset_level(path, mode, game_mode, modifiers)
     game.placement = placement
     game.gold = data["gold"]
     game.lives = data["lives"]
@@ -179,6 +184,14 @@ def record_result(store, game):
     if not isinstance(levels, dict):
         levels = {}
     key = endless.record_key(game.current_map.name, game.difficulty, game.game_mode)
+    if game.modifiers:
+        entries = records.get("challenges", {})
+        if not isinstance(entries, dict):
+            entries = {}
+        key = challenges.record_key(
+            game.current_map.name, game.difficulty, game.game_mode, game.modifiers
+        )
+        levels = entries
     previous = levels.get(key)
     if not isinstance(previous, dict):
         previous = {}
@@ -206,4 +219,5 @@ def record_result(store, game):
             else 0
         )
         levels[key]["stars"] = max(old_stars, earned)
-    return store.write("records", {"levels": levels})
+    section = "challenges" if game.modifiers else "levels"
+    return store.write("records", {**records, section: levels})
