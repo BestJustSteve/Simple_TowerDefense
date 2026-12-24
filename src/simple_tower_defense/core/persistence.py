@@ -4,7 +4,14 @@ import os as os
 import tempfile as tempfile
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import campaign, custom_maps, difficulty, endless, statistics
+from simple_tower_defense.core import (
+    campaign,
+    custom_maps,
+    difficulty,
+    endless,
+    statistics,
+    support,
+)
 from simple_tower_defense.core.save_store import Store as VersionedStore
 from simple_tower_defense.core.save_store import save_directory
 from simple_tower_defense.entities.tower import TARGETING
@@ -21,6 +28,7 @@ def capture(game):
     return {
         "map": game.current_map.name,
         "statistics": game.run_statistics,
+        "support": game.support.capture(),
         "difficulty": game.difficulty,
         "game_mode": game.game_mode,
         "gold": game.gold,
@@ -56,6 +64,11 @@ def restore(game, data):
             statistics.restore_run(data["statistics"])
             if "statistics" in data
             else (statistics.new_run())
+        )
+        powers = (
+            support.SupportState.restore(data["support"])
+            if "support" in data
+            else support.SupportState()
         )
         game_mode = data.get("game_mode", "Classic")
         if game_mode not in endless.MODES:
@@ -132,6 +145,7 @@ def restore(game, data):
     game.wave = data["wave"]
     game.kills = data["kills"]
     game.run_statistics = run
+    game.support = powers
     return True
 
 

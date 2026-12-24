@@ -168,6 +168,23 @@ def smoke_test() -> None:
                 if kind == "aegis" and not boss.abilities.shield:
                     raise RuntimeError("Aegis phase shield missing.")
             game.render()
+            game.reset_level(settings.DEFAULT_MAP)
+            game.start_wave()
+            game.enemies = game.spawner.update(0)
+            game.toggle_support()
+            if not game.use_support("freeze"):
+                raise RuntimeError("Support power activation failed.")
+            game.render()
+            # Resolve the remaining wave using the existing combat path.
+            game.enemies.extend(game.spawner.update(10000))
+            for enemy in game.enemies:
+                enemy.take_damage(enemy.health * 10)
+            game.resolve_enemies()
+            game.update_wave()
+            if not game.continue_game():
+                raise RuntimeError("Support checkpoint restore failed.")
+            if game.support.cooldowns["freeze"] <= 0 or game.support.points != 4:
+                raise RuntimeError("Support state checkpoint mismatch.")
             game.reset_level(settings.DEFAULT_MAP, "Normal", "Campaign")
             if game.tower_available("mortar") or not game.tower_available("arrow"):
                 raise RuntimeError("Campaign tower locks failed.")

@@ -3,7 +3,7 @@
 import pygame
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import bosses, specializations
+from simple_tower_defense.core import bosses, specializations, support
 from simple_tower_defense.entities.tower import Tower
 from simple_tower_defense.ui.battlefield_style import draw_styled_button
 from simple_tower_defense.ui.menu import Screen
@@ -71,6 +71,14 @@ class BattlefieldRendererMixin:
             settings.SIDEBAR_COLOR,
             (settings.MAP_WIDTH, 80, settings.SIDEBAR_WIDTH, settings.MAP_HEIGHT),
         )
+        self.draw_button(
+            self.support_toggle_button(),
+            f"B: {self.support.points}CP",
+            selected=self.support.panel_open,
+        )
+        if self.support.panel_open:
+            self.draw_support_panel()
+            return
         self.draw_text("Build Towers", (x, 90))
         for i, (key, button) in enumerate(self.tower_buttons.items(), 1):
             config = self.tower_configs[key]
@@ -158,6 +166,73 @@ class BattlefieldRendererMixin:
             self.start_wave_button, label, not (self.wave_active or self.game_over or self.victory)
         )
 
+    def draw_support_panel(self):
+        x = settings.MAP_WIDTH + 12
+        state = self.support
+        self.draw_text("Support Powers", (x, 90))
+        self.draw_text(f"Command points: {state.points}/{support.MAX_POINTS}", (x, 113), small=True)
+        for key, rect in self.support_buttons().items():
+            power = support.POWERS[key]
+            reason = self.support_reason(key)
+            self.draw_button(
+                rect,
+                f"{power.key}: {power.name} | {power.cost}",
+                not reason,
+                key == "meteor" and state.aiming,
+            )
+            self.draw_text(power.description, (x + 4, rect.bottom + 2), small=True)
+            remaining = state.remaining.get(key, 0)
+            timer = (
+                f"Cooldown {state.cooldowns[key]:.1f}s"
+                if state.cooldowns[key]
+                else (reason or "Ready")
+            )
+            if remaining:
+                timer += f" | Active {remaining:.1f}s"
+            self.draw_text(timer, (x + 4, rect.bottom + 18), (160, 209, 224), small=True)
+        self.draw_text("B: return to towers", (x, 566), small=True)
+        if state.aiming:
+            self.draw_text("Click target / right-click cancel", (x, 588), small=True)
+        # Clip the status to the sidebar; wrap words rather than covering the map.
+        words = state.message.split()
+        line, y = "", 617
+        for word in words:
+            proposed = f"{line} {word}".strip()
+            if self.small_font.size(proposed)[0] > 216 and line:
+                self.draw_text(line, (x, y), small=True)
+                y += 17
+                line = word
+            else:
+                line = proposed
+        if line and y <= 645:
+            self.draw_text(line, (x, y), small=True)
+        label = (
+            "Victory"
+            if self.victory
+            else "Game Over"
+            if self.game_over
+            else "Wave Active"
+            if self.wave_active
+            else "Start Wave"
+        )
+        self.draw_button(
+            self.start_wave_button, label, not (self.wave_active or self.game_over or self.victory)
+        )
+
+    def draw_support_effects(self):
+        state = self.support
+        if state.remaining["overcharge"]:
+            for tower in self.placement.towers.values():
+                pygame.draw.circle(self.screen, (248, 199, 94), tower.position, 21, 2)
+        if state.remaining["warp"]:
+            for enemy in self.support_targets():
+                pygame.draw.circle(self.screen, (155, 111, 230), enemy.position, 20, 1)
+        if state.aiming and self.screen_state == Screen.PLAYING:
+            point = self.display.mouse_position()
+            if self.support_on_map(point):
+                pygame.draw.circle(self.screen, (255, 172, 88), point, support.METEOR_RADIUS, 2)
+                pygame.draw.circle(self.screen, (255, 172, 88), point, 4, 1)
+
     def draw_placement_preview(self):
         if self.selected_config is None:
             return
@@ -197,6 +272,7 @@ class BattlefieldRendererMixin:
         for entity in [*self.placement.towers.values(), *self.enemies, *self.projectiles]:
             entity.draw(self.screen)
         self.effects.draw(self.screen, self.small_font)
+        self.draw_support_effects()
         if self.screen_state == Screen.PLAYING and not (self.game_over or self.victory):
             self.draw_placement_preview()
         self.screen.set_clip(None)
