@@ -3,7 +3,7 @@
 import pygame
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import bosses, specializations, support
+from simple_tower_defense.core import bosses, specializations, support, synergies
 from simple_tower_defense.entities.tower import Tower
 from simple_tower_defense.ui.battlefield_style import draw_styled_button
 from simple_tower_defense.ui.menu import Screen
@@ -155,6 +155,14 @@ class BattlefieldRendererMixin:
         mode = tower.targeting if tower else "Select tower"
         self.draw_text(f"T: {mode}", (x, 604), small=True)
         self.draw_text(f"{self.difficulty} | {self.game_mode}", (x, 629), small=True)
+        if tower:
+            link = synergies.find(tower, self.placement.towers)
+            self.draw_text(
+                f"Link: {link.label}" if link else "Link: None",
+                (x, 647),
+                synergies.LINK_COLOR if link else settings.TEXT_COLOR,
+                small=True,
+            )
         label = (
             "Victory"
             if self.victory
@@ -219,6 +227,15 @@ class BattlefieldRendererMixin:
             self.start_wave_button, label, not (self.wave_active or self.game_over or self.victory)
         )
 
+    def draw_synergy_markers(self):
+        for tower in self.placement.towers.values():
+            if synergies.find(tower, self.placement.towers):
+                x, y = tower.position
+                x, y = int(x) + 13, int(y) - 13
+                points = [(x, y - 4), (x + 4, y), (x, y + 4), (x - 4, y)]
+                pygame.draw.polygon(self.screen, synergies.LINK_COLOR, points)
+                pygame.draw.polygon(self.screen, (22, 48, 46), points, 1)
+
     def draw_support_effects(self):
         state = self.support
         if state.remaining["overcharge"]:
@@ -273,6 +290,7 @@ class BattlefieldRendererMixin:
             entity.draw(self.screen)
         self.effects.draw(self.screen, self.small_font)
         self.draw_support_effects()
+        self.draw_synergy_markers()
         if self.screen_state == Screen.PLAYING and not (self.game_over or self.victory):
             self.draw_placement_preview()
         self.screen.set_clip(None)
