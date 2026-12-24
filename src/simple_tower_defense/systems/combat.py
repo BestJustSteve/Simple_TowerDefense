@@ -1,7 +1,7 @@
 """CombatMixin extracted from Game without changing gameplay."""
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import difficulty, endless, enemy_abilities, statistics
+from simple_tower_defense.core import difficulty, endless, enemy_abilities, statistics, support
 from simple_tower_defense.core.spatial import EnemyIndex, should_index
 
 
@@ -21,9 +21,14 @@ class CombatMixin:
 
     def update_enemies(self, delta_time):
         self.enemies.extend(self.spawner.update(delta_time))
+        warp = self.support.active_time("warp", delta_time) if self.wave_active else 0
+        multiplier = 1 - (1 - support.WARP_RATE) * warp / delta_time if delta_time > 0 else 1
         for enemy in self.enemies:
             before = enemy.position.copy()
-            enemy.update(delta_time)
+            if warp:
+                enemy.update(delta_time, multiplier)
+            else:
+                enemy.update(delta_time)
             enemy.walk_distance = getattr(enemy, "walk_distance", 0.0) + before.distance_to(
                 enemy.position
             )
@@ -39,12 +44,14 @@ class CombatMixin:
         index = None
         if should_index(self.enemies, len(self.placement.towers)):
             index = EnemyIndex(self.enemies)
+        overcharge = self.support.active_time("overcharge", delta_time) if self.wave_active else 0
+        firing_dt = delta_time + overcharge * (support.OVERCHARGE_RATE - 1)
         for tower in self.placement.towers.values():
             tower.recoil = max(0.0, getattr(tower, "recoil", 0.0) - delta_time)
             candidates = (
                 self.enemies if index is None else index.nearby(tower.position, tower.range)
             )
-            projectile = tower.update(delta_time, candidates)
+            projectile = tower.update(firing_dt, candidates)
             if projectile is not None:
                 self.projectiles.append(projectile)
                 statistics.add(self.run_statistics, "shots", tower=tower.config.id)
@@ -88,11 +95,13 @@ class CombatMixin:
 
     def update_wave(self):
         if self.lives <= 0:
+            self.support.finish_wave(False)
             self.game_over = True
             self.wave_active = False
             self.clear_selection()
         elif self.wave_active and not self.spawner.is_active and not self.enemies:
             self.wave_active = False
+            self.support.finish_wave(False)
             self.gold += difficulty.PROFILES[self.difficulty][5]
             statistics.add(self.run_statistics, "waves")
             statistics.add(self.run_statistics, "earned", difficulty.PROFILES[self.difficulty][5])
@@ -103,5 +112,6 @@ class CombatMixin:
                 self.game_over = True
                 self.clear_selection()
             else:
+                self.support.finish_wave(True)
                 self.wave += 1
                 self.save_checkpoint()

@@ -14,6 +14,7 @@ from simple_tower_defense.core import (
     endless,
     persistence,
     statistics,
+    support,
 )
 from simple_tower_defense.core.game_map import GameMap
 from simple_tower_defense.core.performance import FrameMetrics
@@ -21,6 +22,7 @@ from simple_tower_defense.core.tower_config import load_tower_configs
 from simple_tower_defense.systems.combat import CombatMixin
 from simple_tower_defense.systems.placement import TowerPlacement
 from simple_tower_defense.systems.spawner import EnemySpawner
+from simple_tower_defense.systems.support_actions import SupportActionsMixin
 from simple_tower_defense.systems.tower_actions import TowerActionsMixin
 from simple_tower_defense.ui.audio import Audio
 from simple_tower_defense.ui.battlefield_renderer import BattlefieldRendererMixin
@@ -33,7 +35,7 @@ from simple_tower_defense.ui.statistics_screen import StatisticsScreen
 from simple_tower_defense.ui.terrain_cache import TerrainCache
 
 
-class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
+class Game(CombatMixin, TowerActionsMixin, SupportActionsMixin, BattlefieldRendererMixin):
     def __init__(self):
         pygame.init()
         self.audio = Audio()
@@ -77,6 +79,7 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
         self.wave = 1
         self.kills = 0
         self.run_statistics = statistics.new_run()
+        self.support = support.SupportState()
         self.enemies = []
         self.projectiles = []
         self.effects = Effects()
@@ -149,6 +152,8 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
         return name
 
     def handle_left_click(self, position):
+        if self.support_click(position):
+            return
         for rect, branch in self.specialization_buttons():
             if rect.collidepoint(position):
                 self.specialize_selected(branch)
@@ -213,6 +218,20 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
         self.speed = {1: 2, 2: 3, 3: 1}[self.speed]
 
     def handle_game_event(self, event):
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_b:
+                self.toggle_support()
+                return
+            for key, power in support.POWERS.items():
+                if event.key == pygame.key.key_code(power.key.lower()):
+                    self.support.panel_open = True
+                    self.clear_selection()
+                    if key != "meteor":
+                        self.support.aiming = False
+                    self.use_support(key)
+                    return
+            if pygame.K_1 <= event.key <= pygame.K_7:
+                self.support.panel_open = self.support.aiming = False
         if event.type == pygame.KEYDOWN and event.key == pygame.K_F3:
             self.performance_enabled = not self.performance_enabled
             self.performance.clear()
@@ -244,6 +263,9 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
             if event.button == 1:
                 self.handle_left_click(event.pos)
             elif event.button == 3:
+                if self.support.aiming:
+                    self.support.message = "Target cancelled."
+                self.support.aiming = False
                 self.clear_selection()
 
     def update(self, delta_time):
@@ -253,6 +275,7 @@ class Game(CombatMixin, TowerActionsMixin, BattlefieldRendererMixin):
             self.update_towers(delta_time)
             self.update_projectiles(delta_time)
             self.resolve_enemies()
+            self.support.advance(delta_time, self.wave_active)
             self.update_wave()
             if self.game_over or self.victory:
                 self.screen_state = Screen.RESULT

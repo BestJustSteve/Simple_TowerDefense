@@ -75,7 +75,7 @@ class Enemy:
             ):
                 enemy.health = min(enemy.max_health, enemy.health + self.heal_rate * delta_time)
 
-    def update(self, delta_time):
+    def update(self, delta_time, movement_multiplier=1.0):
         if not self.is_alive or self.reached_exit:
             return
         dt = max(0.0, delta_time)
@@ -84,7 +84,7 @@ class Enemy:
         speed = self.speed * self.abilities.speed_multiplier(self.health, self.max_health)
         if self.boss_state is not None:
             speed *= self.boss_state.speed_multiplier
-        movement = speed * (slowed * self.slow_factor + dt - slowed)
+        movement = speed * movement_multiplier * (slowed * self.slow_factor + dt - slowed)
         self.slow_remaining = max(0.0, self.slow_remaining - dt)
         if not self.slow_remaining:
             self.slow_factor = 1.0

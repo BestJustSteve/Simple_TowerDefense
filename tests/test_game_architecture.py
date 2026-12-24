@@ -24,6 +24,8 @@ def test_simulation_order():
     game.game_over = game.victory = False
     calls = Mock()
     game.effects = calls.effects
+    game.support = calls.support
+    game.wave_active = True
     game.update_enemies = calls.enemies
     game.update_towers = calls.towers
     game.update_projectiles = calls.projectiles
@@ -36,6 +38,7 @@ def test_simulation_order():
         "towers",
         "projectiles",
         "resolve",
+        "support.advance",
         "wave",
     ]
 
