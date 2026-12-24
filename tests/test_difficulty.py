@@ -101,4 +101,8 @@ def test_records_separate_difficulties(game):
 def test_difficulty_menu(game):
     game.menu.choose_map(settings.DEFAULT_MAP)
     assert game.screen_state == Screen.DIFFICULTY
-    assert [label for label, _ in game.menu.buttons()] == [*difficulty.PROFILES, "Back"]
+    assert [label for label, _ in game.menu.buttons()] == [
+        *difficulty.PROFILES,
+        "Challenge modifiers",
+        "Back",
+    ]

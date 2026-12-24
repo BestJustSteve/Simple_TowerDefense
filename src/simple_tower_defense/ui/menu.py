@@ -5,7 +5,7 @@ from enum import Enum, auto
 import pygame
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import campaign, difficulty, endless
+from simple_tower_defense.core import campaign, challenges, difficulty, endless
 
 
 class Screen(Enum):
@@ -15,6 +15,7 @@ class Screen(Enum):
     LEVELS = auto()
     MODE = auto()
     DIFFICULTY = auto()
+    CHALLENGES = auto()
     RECORDS = auto()
     PLAYING = auto()
     PAUSED = auto()
@@ -29,6 +30,8 @@ class Menu:
         self.return_screen = Screen.MAIN
         self.pending_map = settings.DEFAULT_MAP
         self.pending_mode = "Classic"
+        self.challenge_difficulty = "Normal"
+        self.pending_modifiers = ()
         self.records_mode = "Classic"
         self.records_page = 0
         self.pause_button = pygame.Rect(1100, 20, 150, 40)
@@ -50,12 +53,40 @@ class Menu:
         self.game.running = False
 
     def restart(self):
-        self.game.reset_level(self.game.current_map, self.game.difficulty, self.game.game_mode)
+        self.game.reset_level(
+            self.game.current_map, self.game.difficulty, self.game.game_mode, self.game.modifiers
+        )
         self.game.save_checkpoint()
 
     def choose_mode(self, mode):
         self.pending_mode = mode
         self.go(Screen.LEVELS)
+
+    def open_challenges(self):
+        self.pending_modifiers = ()
+        self.challenge_difficulty = "Normal"
+        self.go(Screen.CHALLENGES)
+
+    def toggle_modifier(self, key):
+        ids = list(self.pending_modifiers)
+        if key in ids:
+            ids.remove(key)
+        else:
+            ids.append(key)
+        self.pending_modifiers = challenges.normalize(ids)
+
+    def cycle_challenge_difficulty(self):
+        modes = tuple(difficulty.PROFILES)
+        self.challenge_difficulty = modes[(modes.index(self.challenge_difficulty) + 1) % len(modes)]
+
+    def start_challenge(self):
+        if self.pending_modifiers:
+            self.game.new_run(
+                self.pending_map,
+                self.challenge_difficulty,
+                self.pending_mode,
+                self.pending_modifiers,
+            )
 
     def toggle_records_mode(self):
         self.records_mode = endless.MODES[
@@ -124,10 +155,25 @@ class Menu:
                 for filename, name in difficulty.LEVELS.items()
             ] + [("Back", lambda: self.go(Screen.MODE))]
         if state == Screen.DIFFICULTY:
-            return [
+            items = [
                 (mode, lambda mode=mode: g.new_run(self.pending_map, mode, self.pending_mode))
                 for mode in difficulty.PROFILES
-            ] + [("Back", lambda: self.go(Screen.LEVELS))]
+            ]
+            if self.pending_mode != "Campaign":
+                items.append(("Challenge modifiers", self.open_challenges))
+            return items + [("Back", lambda: self.go(Screen.LEVELS))]
+        if state == Screen.CHALLENGES:
+            return [
+                (
+                    f"{rule.name}: {'ON' if key in self.pending_modifiers else 'OFF'}",
+                    lambda key=key: self.toggle_modifier(key),
+                )
+                for key, rule in challenges.MODIFIERS.items()
+            ] + [
+                (f"Difficulty: {self.challenge_difficulty}", self.cycle_challenge_difficulty),
+                ("Start challenge", self.start_challenge),
+                ("Back", lambda: self.go(Screen.DIFFICULTY)),
+            ]
         if state == Screen.RECORDS:
             return [
                 (f"Mode: {self.records_mode}", self.toggle_records_mode),
@@ -195,6 +241,17 @@ class Menu:
             ]
             label, action = items[-1]
             return layouts + [(pygame.Rect(460, 610, 360, 48), label, action)]
+        if self.game.screen_state == Screen.CHALLENGES:
+            return [
+                (
+                    pygame.Rect(165 + (i % 2) * 500, 275 + (i // 2) * 65, 450, 40)
+                    if i < 8
+                    else pygame.Rect(165 + (i % 2) * 500, 555, 450, 48),
+                    label,
+                    action,
+                )
+                for i, (label, action) in enumerate(self.buttons())
+            ]
         if self.game.screen_state == Screen.RECORDS:
             return [
                 (pygame.Rect(60 + i * 300, 263, 260, 44), label, action)
@@ -215,6 +272,7 @@ class Menu:
                 Screen.MODE: Screen.MAIN,
                 Screen.CONFIRM_RESTART: Screen.PAUSED,
                 Screen.DIFFICULTY: Screen.LEVELS,
+                Screen.CHALLENGES: Screen.DIFFICULTY,
                 Screen.RECORDS: Screen.MAIN,
                 Screen.RESULT: Screen.MAIN,
             }.get(state)
@@ -249,6 +307,7 @@ class Menu:
             Screen.PAUSED: "Paused",
             Screen.SETTINGS: "Settings",
             Screen.DIFFICULTY: "Choose difficulty",
+            Screen.CHALLENGES: "Challenge modifiers",
             Screen.RECORDS: "Level records",
             Screen.CONFIRM_RESTART: "Restart this level?",
             Screen.RESULT: "Victory!" if g.victory else "Game Over",
@@ -261,7 +320,12 @@ class Menu:
             Screen.CONFIRM_RESTART: "Current progress will be lost.",
             Screen.RESULT: (f"Wave {g.wave_label()}   |   Lives: {g.lives}   |   Gold: {g.gold}"),
         }.get(state, "")
-        if state == Screen.LEVELS and self.pending_mode == "Campaign":
+        if state == Screen.CHALLENGES:
+            subtitle = (
+                f"{difficulty.LEVELS[self.pending_map.name]} | {self.pending_mode} | "
+                f"{len(self.pending_modifiers)} active"
+            )
+        elif state == Screen.LEVELS and self.pending_mode == "Campaign":
             subtitle = self.campaign_summary()
         elif state == Screen.RESULT and g.game_mode == "Campaign" and g.victory:
             subtitle = self.campaign_summary()
@@ -294,12 +358,43 @@ class Menu:
                     g.draw_text(name, (x, y), small=True)
                     g.draw_text(label, (x, y + 20), small=True)
                     g.draw_text(score, (x, y + 40), small=True)
+        if state == Screen.CHALLENGES:
+            for i, rule in enumerate(challenges.MODIFIERS.values()):
+                g.draw_text(
+                    rule.description, (180 + (i % 2) * 500, 319 + (i // 2) * 65), small=True
+                )
+            record = challenges.best(
+                g.store.read("records"),
+                self.pending_map.name,
+                self.challenge_difficulty,
+                self.pending_mode,
+                self.pending_modifiers,
+            )
+            if self.pending_modifiers:
+                label = (
+                    f"Personal best: {'Won' if record.get('victory') else 'Not won'}"
+                    f" | Waves {record.get('waves', 0)} | Kills {record.get('kills', 0)}"
+                    f" | Gold {record.get('winning_gold', 0)}"
+                )
+            else:
+                label = "Select at least one modifier to start."
+            text = g.small_font.render(label, True, settings.TEXT_COLOR)
+            g.screen.blit(text, text.get_rect(center=(settings.SCREEN_WIDTH // 2, 630)))
+        if state in (Screen.PAUSED, Screen.RESULT) and g.modifiers:
+            g.draw_text("Active challenges", (50, 290))
+            for i, key in enumerate(g.modifiers):
+                g.draw_text(challenges.MODIFIERS[key].name, (50, 325 + i * 28), small=True)
         for index, (rect, label, _) in enumerate(self.layouts()):
             enabled = True
             if state == Screen.LEVELS and self.pending_mode == "Campaign":
                 unlocked = campaign.unlocked_stages(g.store.read("records"))
                 files = list(difficulty.LEVELS)
                 enabled = index >= len(files) or files[index] in unlocked
-            g.draw_button(
-                rect, label, enabled=enabled, selected=rect.collidepoint(g.display.mouse_position())
-            )
+            selected = rect.collidepoint(g.display.mouse_position())
+            if state == Screen.CHALLENGES:
+                keys = tuple(challenges.MODIFIERS)
+                if index < len(keys):
+                    selected = keys[index] in self.pending_modifiers
+                elif label == "Start challenge":
+                    enabled = bool(self.pending_modifiers)
+            g.draw_button(rect, label, enabled=enabled, selected=selected)

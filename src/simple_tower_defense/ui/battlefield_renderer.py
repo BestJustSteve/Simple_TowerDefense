@@ -109,10 +109,10 @@ class BattlefieldRendererMixin:
             )
         else:
             self.draw_text("Select a tower to inspect", (x, 390), small=True)
-        cost = tower.upgrade_cost if tower else None
+        cost = self.available_upgrade_cost(tower)
         upgrade = f"Upgrade (U): {cost} gold" if cost else "Upgrade (U)"
         if tower and cost is None:
-            upgrade = "Maximum level"
+            upgrade = "Challenge max L2" if "specialist" in self.modifiers else "Maximum level"
         choices = self.specialization_buttons()
         if choices:
             self.draw_text(f"Specialize: {tower.specialization_cost}g each", (x, 474), small=True)
@@ -154,7 +154,8 @@ class BattlefieldRendererMixin:
         )
         mode = tower.targeting if tower else "Select tower"
         self.draw_text(f"T: {mode}", (x, 604), small=True)
-        self.draw_text(f"{self.difficulty} | {self.game_mode}", (x, 629), small=True)
+        challenge = f" | C{len(self.modifiers)}" if self.modifiers else ""
+        self.draw_text(f"{self.difficulty} | {self.game_mode}{challenge}", (x, 629), small=True)
         if tower:
             link = synergies.find(tower, self.placement.towers)
             self.draw_text(

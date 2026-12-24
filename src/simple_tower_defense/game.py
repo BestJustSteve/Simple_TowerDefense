@@ -8,6 +8,7 @@ import pygame
 from simple_tower_defense import settings
 from simple_tower_defense.core import (
     campaign,
+    challenges,
     custom_maps,
     custom_waves,
     difficulty,
@@ -62,9 +63,10 @@ class Game(CombatMixin, TowerActionsMixin, SupportActionsMixin, BattlefieldRende
         persistence.load_preferences(self, preferences)
         self.display.restore(preferences)
 
-    def reset_level(self, map_path, mode="Normal", game_mode="Classic"):
+    def reset_level(self, map_path, mode="Normal", game_mode="Classic", modifiers=()):
         if game_mode not in endless.MODES:
             raise ValueError("Invalid game mode.")
+        self.modifiers = challenges.validate(modifiers, map_path.name, game_mode)
         self.game_mode = game_mode
         records = self.store.read("records") if hasattr(self, "store") else None
         self.campaign_towers = campaign.unlocked_towers(records)
@@ -75,7 +77,7 @@ class Game(CombatMixin, TowerActionsMixin, SupportActionsMixin, BattlefieldRende
         self.screen_state = Screen.PLAYING
         self.game_map = GameMap(map_path)
         self.environment = Environment(self.game_map)
-        self.gold, self.lives = difficulty.resources(self.game_map, mode)
+        self.gold, self.lives = challenges.resources(self.game_map, mode, self.modifiers)
         self.wave = 1
         self.kills = 0
         self.run_statistics = statistics.new_run()
@@ -86,13 +88,14 @@ class Game(CombatMixin, TowerActionsMixin, SupportActionsMixin, BattlefieldRende
         self.tower_configs = load_tower_configs(settings.TOWERS_CONFIG)
         self.enemy_types = json.loads(settings.ENEMIES_CONFIG.read_text(encoding="utf-8"))
         self.enemy_types = difficulty.scale_enemies(self.enemy_types, mode)
+        self.enemy_types = challenges.scale_enemies(self.enemy_types, self.modifiers)
         self.waves = custom_waves.for_map(
             map_path,
             difficulty.wave_path(map_path),
             self.enemy_types,
             game_mode,
         )
-        interval = difficulty.PROFILES[mode][4]
+        interval = difficulty.PROFILES[mode][4] * challenges.interval_scale(self.modifiers)
         self.waves = [type(w)(w.interval * interval, w.enemies) for w in self.waves]
         self.placement = TowerPlacement(self.game_map)
         self.selected_config = self.selected_tower = None
@@ -129,13 +132,13 @@ class Game(CombatMixin, TowerActionsMixin, SupportActionsMixin, BattlefieldRende
             self.save_message = "Checkpoint unavailable: " + self.store.last_error
         return False
 
-    def new_run(self, path, mode="Normal", game_mode="Classic"):
+    def new_run(self, path, mode="Normal", game_mode="Classic", modifiers=()):
         if game_mode == "Campaign" and path.name not in campaign.unlocked_stages(
             self.store.read("records")
         ):
             self.save_message = "Complete the previous campaign stage first."
             return False
-        self.reset_level(path, mode, game_mode)
+        self.reset_level(path, mode, game_mode, modifiers)
         self.save_checkpoint()
 
     def save_preferences(self):

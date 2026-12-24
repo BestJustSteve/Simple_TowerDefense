@@ -108,7 +108,7 @@ def smoke_test() -> None:
         import pygame
 
         from simple_tower_defense import settings
-        from simple_tower_defense.core import difficulty, synergies
+        from simple_tower_defense.core import challenges, difficulty, synergies
         from simple_tower_defense.game import Game
 
         try:
@@ -200,6 +200,34 @@ def smoke_test() -> None:
                 raise RuntimeError("Synergy link missing after restore.")
             game.selected_tower = receiver
             game.render()
+            # Exercise challenge configuration, restoration and isolated records.
+            game.menu.choose_mode("Classic")
+            game.menu.choose_map(settings.DEFAULT_MAP)
+            game.menu.open_challenges()
+            for key in challenges.MODIFIERS:
+                game.menu.toggle_modifier(key)
+            game.render()
+            game.menu.start_challenge()
+            if game.lives != 15 or game.tower_available("rapid"):
+                raise RuntimeError("Challenge resource or arsenal rule failed.")
+            if not game.continue_game() or game.modifiers != tuple(challenges.MODIFIERS):
+                raise RuntimeError("Challenge checkpoint restore failed.")
+            game.start_wave()
+            if game.use_support("repair"):
+                raise RuntimeError("Challenge repair restriction failed.")
+            game.enemies = game.spawner.update(0)
+            game.render()
+            game.lives = 0
+            game.update(0)
+            record = challenges.best(
+                game.store.read("records"),
+                game.current_map.name,
+                "Normal",
+                "Classic",
+                game.modifiers,
+            )
+            if not record or record["victory"]:
+                raise RuntimeError("Challenge record failed.")
             game.reset_level(settings.DEFAULT_MAP, "Normal", "Campaign")
             if game.tower_available("mortar") or not game.tower_available("arrow"):
                 raise RuntimeError("Campaign tower locks failed.")
