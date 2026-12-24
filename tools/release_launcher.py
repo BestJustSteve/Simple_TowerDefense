@@ -108,7 +108,7 @@ def smoke_test() -> None:
         import pygame
 
         from simple_tower_defense import settings
-        from simple_tower_defense.core import difficulty
+        from simple_tower_defense.core import difficulty, synergies
         from simple_tower_defense.game import Game
 
         try:
@@ -185,6 +185,21 @@ def smoke_test() -> None:
                 raise RuntimeError("Support checkpoint restore failed.")
             if game.support.cooldowns["freeze"] <= 0 or game.support.points != 4:
                 raise RuntimeError("Support state checkpoint mismatch.")
+            # Tower links are derived from placement, including after a reload.
+            game.reset_level(settings.DEFAULT_MAP)
+            game.select_tower_type("rapid")
+            if not game.purchase_tower((0, 0)):
+                raise RuntimeError("Synergy receiver purchase failed.")
+            game.select_tower_type("arrow")
+            if not game.purchase_tower((1, 0)):
+                raise RuntimeError("Synergy partner purchase failed.")
+            if not game.save_checkpoint() or not game.continue_game():
+                raise RuntimeError("Synergy checkpoint failed.")
+            receiver = game.placement.towers[(0, 0)]
+            if synergies.find(receiver, game.placement.towers) != synergies.PROFILES["rapid"][1]:
+                raise RuntimeError("Synergy link missing after restore.")
+            game.selected_tower = receiver
+            game.render()
             game.reset_level(settings.DEFAULT_MAP, "Normal", "Campaign")
             if game.tower_available("mortar") or not game.tower_available("arrow"):
                 raise RuntimeError("Campaign tower locks failed.")

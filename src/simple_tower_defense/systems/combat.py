@@ -1,7 +1,14 @@
 """CombatMixin extracted from Game without changing gameplay."""
 
 from simple_tower_defense import settings
-from simple_tower_defense.core import difficulty, endless, enemy_abilities, statistics, support
+from simple_tower_defense.core import (
+    difficulty,
+    endless,
+    enemy_abilities,
+    statistics,
+    support,
+    synergies,
+)
 from simple_tower_defense.core.spatial import EnemyIndex, should_index
 
 
@@ -53,6 +60,7 @@ class CombatMixin:
             )
             projectile = tower.update(firing_dt, candidates)
             if projectile is not None:
+                projectile.synergy = synergies.find(tower, self.placement.towers)
                 self.projectiles.append(projectile)
                 statistics.add(self.run_statistics, "shots", tower=tower.config.id)
                 self.audio.play(tower.config.id)

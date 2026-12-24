@@ -12,13 +12,15 @@ class Projectile:
         self.position = pygame.Vector2(position)
         self.target, self.damage, self.speed = target, damage, speed
         self.config = config
+        self.synergy = None
         self.active = True
         self.visual_hits = []
         self.trail = []
 
     def hit(self, enemy):
         before = enemy.health
-        enemy.take_damage(self.damage)
+        damage = self.damage if self.synergy is None else self.synergy.damage(self.damage, enemy)
+        enemy.take_damage(damage)
         self.visual_hits.append((enemy.position.copy(), before - enemy.health))
 
     def impact(self, enemies):

@@ -11,10 +11,12 @@ A modular 2D tower defense strategy game built with Python and Pygame. Defend a 
 
 - Latest published release: 2.1.0
 - Development target: 2.2.0
-- Milestone: Phase 9.3 — Player abilities and battlefield support powers
+- Milestone: Phase 9.4 — Tower synergies and combination effects
 - Status: In development. Package and Windows release metadata stay at 2.1.0 until release preparation; do not publish development builds under that tag.
 
 ## Features
+
+- Six directional tower synergies, automatic proximity-based linking, bounded non-stacking damage bonuses, receiver markers and selected-tower link details.
 
 - Six player-controlled support powers, limited Command Points, simulation-time cooldowns, targeted Meteor Strike, and a dedicated support panel with keyboard shortcuts.
 
@@ -519,6 +521,32 @@ Specializing counts as one successful upgrade and adds its price to gold spent a
 
 The initial specialization balance is a development proposal and requires extended Classic, Endless and Campaign playtesting. Support auras, critical hits, new status effects and additional tower archetypes are not included in Phase 7.4.
 
+### Tower synergies (Phase 9.4)
+
+Nearby complementary towers now provide automatic tactical damage bonuses. Build the partner within **two tiles (80 logical pixels)** of the receiving tower, measured center to center. Adjacent diagonal tiles and exactly two tiles horizontally or vertically qualify; a diagonal displacement of two tiles in both axes does not.
+
+| Partner tower | Receiving tower | Combination | Damage bonus |
+|---|---|---|---|
+| Frost | Cannon | Frost bombardment | +15% against slowed enemies |
+| Frost | Sniper | Shatter | +20% against slowed enemies |
+| Frost | Lightning | Elemental discharge | +10% against slowed enemies |
+| Lightning | Rapid | Electrical overload | +15% against all targets |
+| Cannon | Mortar | Coordinated bombardment | +15% against all targets |
+| Arrow | Rapid | Coordinated fire | +10% against all targets |
+
+- Links are directional: the partner does not receive the listed bonus. Both towers retain their usual attacks.
+- The strongest eligible link wins; multiple nearby partners never stack. Rapid prefers Lightning over Arrow and falls back to Arrow if Lightning is removed.
+- Links are evaluated when a projectile fires. Each affected enemy is checked for an active slow at impact, including independent splash and chain targets. Global Freeze can satisfy this condition; Time Warp alone does not.
+- Bonuses multiply the existing upgraded or specialized damage and round down to a whole number before armor, shields, evasion and other enemy defenses. They do not alter range, cooldown, targeting priorities, effects, rewards or prices.
+- A mint-green diamond marks each linked receiving tower. Select it to see the active partner and bonus in the sidebar just above Start Wave. A conditional link remains marked even when there are no currently slowed enemies; its bonus requires a slowed target.
+- Build or sell partners to change the link immediately for subsequent shots. Already-launched projectiles retain the link they had at launch.
+- No new command points, hotkeys, save fields, map changes or configuration files are required. All eligible towers in Classic, Endless, Campaign (subject to unlocks) and custom maps use the same rules.
+- Existing damage statistics and combat effects continue to report actual health removed, credited to the attacking tower rather than the supporting partner. Checkpoints automatically reconstruct links from saved tower types and positions.
+
+**Try it:** Start a Classic game and place an Arrow Tower next to a Rapid Tower. Select the Rapid Tower and verify the link reads Arrow +10%. Sell the Arrow Tower and verify the marker disappears. With enough gold, add a nearby Lightning Tower and observe the stronger Rapid link. Test Frost with Cannon or Sniper on slowed enemies.
+
+These initial percentages and the two-tile radius are provisional and will be reviewed during Phase 9.7 balance testing.
+
 ## Enemies
 
 | Type | HP | Speed (px/s) | Reward | Ability |
@@ -632,7 +660,7 @@ The First Stand and Crossroads use the original ten waves. Serpentine adds runne
 | `core/persistence.py` | Save, restore and record logic, including optional tower specialization |
 | `ui/menu.py` | Navigation, menu rendering and display controls |
 
-The simulation sequence remains effects → enemies → towers → projectiles → enemy resolution → wave resolution, with Phase 9.3 support timers advancing between enemy resolution and wave resolution. Results, statistics and checkpoint cleanup remain coordinated by `Game`. Phases 7.1–7.3 preserve gameplay rules. Phase 7.4 introduces optional paid tower specialization profiles and checkpoint fields. Phase 7.5 assigns late-wave enemy abilities after scaling without altering wave counts, base configurations, checkpoint schemas, or resources. Phase 7.6 extends map geometry and the custom editor to independent routes, distributes spawn queues deterministically and compares remaining route distance for targeting. Phase 7.7 adds bounded custom wave validation, modal editing, map-linked persistence and a shared loader for runtime and checkpoint validation. Phase 7.8 improves candidate selection, direct-hit processing and static rendering, adds bounded diagnostics, and audits balance without changing numeric tuning. Phase 7.9 adds schema-2 document encoding, protected lazy migration, atomic backups, explicit recovery and storage validation without changing gameplay values or map identifiers. Existing tests remain regression requirements.
+The simulation sequence remains effects → enemies → towers → projectiles → enemy resolution → wave resolution, with Phase 9.3 support timers advancing between enemy resolution and wave resolution. Results, statistics and checkpoint cleanup remain coordinated by `Game`. Phases 7.1–7.3 preserve gameplay rules. Phase 7.4 introduces optional paid tower specialization profiles and checkpoint fields. Phase 7.5 assigns late-wave enemy abilities after scaling without altering wave counts, base configurations, checkpoint schemas, or resources. Phase 7.6 extends map geometry and the custom editor to independent routes, distributes spawn queues deterministically and compares remaining route distance for targeting. Phase 7.7 adds bounded custom wave validation, modal editing, map-linked persistence and a shared loader for runtime and checkpoint validation. Phase 7.8 improves candidate selection, direct-hit processing and static rendering, adds bounded diagnostics, and audits balance without changing numeric tuning. Phase 7.9 adds schema-2 document encoding, protected lazy migration, atomic backups, explicit recovery and storage validation without changing gameplay values or map identifiers. Phase 9.4 derives tower links from the existing placement grid, snapshots the strongest eligible profile at projectile launch and evaluates conditional damage per enemy at impact. Existing tests remain regression requirements.
 
 ## Performance Optimization and Balance Review (Phase 7.8)
 
@@ -721,6 +749,9 @@ Simple_TowerDefense/
 │   │   ├── campaign.py
 │   │   ├── custom_maps.py
 │   │   ├── statistics.py
+│   │   ├── synergies.py
+│   │   ├── bosses.py
+│   │   ├── support.py
 │   │   ├── specializations.py
 │   │   ├── enemy_abilities.py
 │   │   ├── game_map.py
@@ -732,6 +763,7 @@ Simple_TowerDefense/
 │   │   └── tower.py
 │   ├── systems/
 │   │   ├── combat.py
+│   │   ├── support_actions.py
 │   │   ├── tower_actions.py
 │   │   ├── placement.py
 │   │   └── spawner.py
@@ -766,6 +798,9 @@ Simple_TowerDefense/
 │   ├── test_game_architecture.py
 │   ├── test_battlefield_visuals.py
 │   ├── test_display.py
+│   ├── test_synergies.py
+│   ├── test_support_powers.py
+│   ├── test_boss_encounters.py
 │   ├── test_specializations.py
 │   ├── test_enemy_abilities.py
 │   ├── test_enemy_abilities_integration.py
@@ -836,7 +871,7 @@ python -m pytest --cov --cov-report=term-missing --cov-report=html
 
 Open HTML coverage on Windows with `Start-Process .\htmlcov\index.html`.
 
-The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Twenty-six Phase 7.8 cases cover ordered spatial queries, adaptive thresholds, bounded metrics, targeting parity, healing parity, direct and multi-target impacts, terrain cache invalidation and diagnostics. Twenty-seven Phase 7.9 cases cover schema migration, exact backups, checksums, corrupted/future documents, write failures, explicit recovery, preferences, statistics and custom-map checkpoint compatibility. Five Phase 7.10 release-verification cases cover metadata alignment, archive structure, checksum mismatch, missing release notes and invalid manifest filenames. Phase 8.1 adds 24 regression cases covering default map compatibility, accepted and invalid theme IDs, legacy custom-map hashes, themed revisions, fallback palettes, texture lookup, cache invalidation, editor import and themed/legacy checkpoint restoration. Phase 8.2 adds 14 regression cases covering native opacity and dimensions, variant uniqueness, deterministic generator pixel parity, real terrain rendering, theme cache invalidation and protection of legacy files when generating new art. Phase 8.3 adds 24 regression cases covering geometry, wave selection, all new map checkpoint/spawn paths, legacy campaign rewards and achievements, new records, level button layout and records paging. The existing full-Campaign test now expects ten stages. Phase 8.4 adds 24 regression cases covering all five artwork sets, generator parity, deterministic layout on all ten maps, isolated RNG, custom map identity, particle bounds, clipping, missing artwork, construction and sale, checkpoint parity, terrain cache reuse and frame-speed-independent pause behavior. Phase 8.5 adds 24 regression cases covering preview pixel parity across five themes, incomplete drafts, theme and grid controls, cache reuse, early waypoint validation, route controls, layout fit, immutable themed revisions, preserved waves and modal shortcut isolation. Phase 8.6 adds 32 regression cases covering tuned tower stats and original prices, specialized checkpoint investment, exact cardinal rotation and range overlay pixel parity, cache capacity, five targeting modes, probe isolation/determinism and all ten map/wave bounds. Phase 8.7 adds 15 regression cases for missing expansion resources, missing shipped docs/examples, unsafe or duplicate ZIP paths, empty required files and stale release metadata. Phase 9.1 adds 24 regression cases covering heavy-hit resistance, evasion, direct and secondary projectile damage, slow compatibility, bounded Endless replacements, sprite resources, custom waves, and checkpoints. Phase 9.2 adds 28 regression cases for boss thresholds, shields, evasion of repeat phase triggers by healing, movement, spawn cadence, HUD selection, sprites, checkpoints and rewards. Phase 9.3 adds 36 regression cases for command point transactions, cooldowns, targeting, shield/evasion compatibility, lives, gold, temporary effects, pause, checkpoints and input. Expected total: 560 if previous tests are unchanged; use Pytest output as authoritative.
+The test suite covers map geometry, enemy movement, spawning, tower configuration, targeting, placement, projectile impacts, combat economy and expanded gameplay effects. Eight additional tests cover pause, resume, speed cycling, restart, map selection, settings navigation, victory and defeat. Three additional sprite tests cover asset loading, missing assets and cache reuse. Five additional effects tests cover expiration, capacity, actual damage recording, combat independence and cancelled projectiles. Five additional audio tests cover missing devices, volume multiplication, mute, cycling and invalid categories. Nine additional persistence tests cover storage, invalid files, restoration, active-wave restrictions, settings and records. Ten additional difficulty, targeting, map, record and menu test cases are included. Two additional resource path tests cover source and frozen locations. Six additional content expansion tests cover configurations, armor, waves, splash damage, checkpoints and sidebar shortcuts. Ten additional survival tests cover wave generation, scaling, records, progression, persistence and navigation. Eleven additional campaign tests cover stars, XP, unlocks, records, menu navigation and checkpoint validation. Four lightning-arc regression cases were added during v1.2.0 validation. Sixteen additional custom-map cases cover route validation, immutable storage, import integrity and gameplay integration. Fifteen additional statistics cases cover aggregation, duplicate prevention, historical achievements, invalid counters, failed writes, checkpoint restoration, actual damage, economy, wave completion and dashboard navigation. Four architecture regression cases check the public method API, simulation order, pause behavior and wave labels. Six Phase 7.2 regression cases cover replacement asset loading, route border continuity and caching, missing terrain art fallback, missing tower art fallback, enemy rendering at the end of a route, and button states and clipping. Ten Phase 7.3 regression cases cover viewport geometry, letterboxing, preference validation, scaled menu and editor input, screen presentation, Settings layout and display preference round-trip. Seventeen Phase 7.4 regression cases cover all fourteen branches, prerequisites, invalid purchases, economy, statistics, sidebar buttons, keyboard input, specialized and legacy checkpoints, and malformed checkpoint rejection. Nineteen Phase 7.5 regression cases cover ability unlock boundaries, baseline configuration immutability, independent shield state, slow resistance, regeneration, enrage, projectile damage accounting, movement, wave assignment and checkpoint compatibility. Nineteen Phase 7.6 cases cover legacy identifiers, multi-route storage, validation, geometry, spawning, targeting, editor controls and checkpoints. Twenty-eight Phase 7.7 cases cover ordered groups, validation limits, map identity, standalone import/export, mode selection, editor operations, custom victory and checkpoint restoration. Twenty-six Phase 7.8 cases cover ordered spatial queries, adaptive thresholds, bounded metrics, targeting parity, healing parity, direct and multi-target impacts, terrain cache invalidation and diagnostics. Twenty-seven Phase 7.9 cases cover schema migration, exact backups, checksums, corrupted/future documents, write failures, explicit recovery, preferences, statistics and custom-map checkpoint compatibility. Five Phase 7.10 release-verification cases cover metadata alignment, archive structure, checksum mismatch, missing release notes and invalid manifest filenames. Phase 8.1 adds 24 regression cases covering default map compatibility, accepted and invalid theme IDs, legacy custom-map hashes, themed revisions, fallback palettes, texture lookup, cache invalidation, editor import and themed/legacy checkpoint restoration. Phase 8.2 adds 14 regression cases covering native opacity and dimensions, variant uniqueness, deterministic generator pixel parity, real terrain rendering, theme cache invalidation and protection of legacy files when generating new art. Phase 8.3 adds 24 regression cases covering geometry, wave selection, all new map checkpoint/spawn paths, legacy campaign rewards and achievements, new records, level button layout and records paging. The existing full-Campaign test now expects ten stages. Phase 8.4 adds 24 regression cases covering all five artwork sets, generator parity, deterministic layout on all ten maps, isolated RNG, custom map identity, particle bounds, clipping, missing artwork, construction and sale, checkpoint parity, terrain cache reuse and frame-speed-independent pause behavior. Phase 8.5 adds 24 regression cases covering preview pixel parity across five themes, incomplete drafts, theme and grid controls, cache reuse, early waypoint validation, route controls, layout fit, immutable themed revisions, preserved waves and modal shortcut isolation. Phase 8.6 adds 32 regression cases covering tuned tower stats and original prices, specialized checkpoint investment, exact cardinal rotation and range overlay pixel parity, cache capacity, five targeting modes, probe isolation/determinism and all ten map/wave bounds. Phase 8.7 adds 15 regression cases for missing expansion resources, missing shipped docs/examples, unsafe or duplicate ZIP paths, empty required files and stale release metadata. Phase 9.1 adds 24 regression cases covering heavy-hit resistance, evasion, direct and secondary projectile damage, slow compatibility, bounded Endless replacements, sprite resources, custom waves, and checkpoints. Phase 9.2 adds 28 regression cases for boss thresholds, shields, evasion of repeat phase triggers by healing, movement, spawn cadence, HUD selection, sprites, checkpoints and rewards. Phase 9.3 adds 36 regression cases for command point transactions, cooldowns, targeting, shield/evasion compatibility, lives, gold, temporary effects, pause, checkpoints and input. Phase 9.4 adds 28 regression cases for all six combinations, link geometry, non-stacking priority, per-target slow checks, enemy defenses, placement and sale, in-flight snapshots, stats, upgrades, checkpoint reconstruction, rendering and Global Freeze. Expected total: 588 if previous tests are unchanged; use Pytest output as authoritative.
 
 ## Continuous Integration
 
@@ -908,7 +943,7 @@ For the v2.2.0 development cycle, use `development/v2.2.0` as an integration bra
 - Phase 9.1 (v2.2.0 development): Advanced enemy archetypes and defensive mechanics.
 - Phase 9.2 (v2.2.0 development): Boss encounters and unique abilities.
 - Phase 9.3 (v2.2.0 development): Player abilities and battlefield support powers.
-- Phase 9.4 (planned): Tower synergies.
+- Phase 9.4 (v2.2.0 development): Tower synergies and combination effects.
 - Phase 9.5 (planned): Difficulty modifiers and challenge modes.
 - Phase 9.6 (planned): Progression and rewards.
 - Phase 9.7 (planned): Balance and performance.
@@ -920,7 +955,7 @@ For the v2.2.0 development cycle, use `development/v2.2.0` as an integration bra
 
 - Late-wave enemy ability values require balance playtesting; splitting enemies and elemental resistances are not included; Phases 9.1–9.2 add four new archetypes with provisional balance.
 
-- Specialization bonuses require balance playtesting. No respec, support auras or new status effects yet.
+- Specialization and synergy bonuses require balance playtesting. Tower links are directional and limited to one bonus per receiver; no respec, arbitrary aura stacking or new status effects are included.
 
 - Display scaling retains the logical 1280×720 viewport. Small windows shrink text; no independent widget reflow or multi-monitor placement controls.
 
@@ -943,6 +978,15 @@ For the v2.2.0 development cycle, use `development/v2.2.0` as an integration bra
 - Difficulty values require playtesting; no automatic balance guarantee.
 
 ## Changelog
+
+### v2.2.0 development — Phase 9.4
+
+- Add six proximity-based damage synergies with a fixed two-tile range and deterministic strongest-link priority.
+- Apply conditional bonuses per actual slowed target, including splash and chain attacks; preserve existing enemy defenses.
+- Add battlefield receiver markers and a selected-tower link label.
+- Preserve base tower prices, upgraded/specialized stats, checkpoint schemas, and actual-damage statistics.
+- Add 28 automated regression cases (588 total) and extend smoke testing to linked towers and checkpoint restoration.
+- Keep release metadata at 2.1.0 during v2.2.0 development.
 
 ### v2.2.0 development — Phase 9.3
 
